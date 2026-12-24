@@ -504,7 +504,7 @@ KFG.makeRoomBuilder = function (ctx) {
     if (wide) [-1.5, 1.5].forEach((x) => bench(-11, x));             // an aisle toward the star, clear of every place a visitor stands
     else for (let p = 0; p < Math.ceil(r.works.length / 2); p++) bench(-7 - p * 8);
     if (center && !r.works.length && !grand) bench(-L / 2 + 0.5);
-    if (grand) KFG.dressEntrance({ scene: s, renderer, info, W, L, yC, zB: (info.zWord = -1.2), aged, silk: wallSurface('judgement', LOOKS.judgement), doors });
+    if (grand) KFG.dressEntrance({ scene: s, renderer, info, W, L, yC, zB: (info.zWord = -1.2), aged, silk: wallSurface('judgement', LOOKS.judgement), doors, manager });
     if (royal) info.royal = KFG.dressVersailles(Object.assign({ scene: s, renderer, info, id: r.id, W, H, L, len, zF, zMid, yC, COVE, DADO, look: royal, aged, giltSurface, doors, center, wide, works: r.works }));
     if (center && !grand) {
       const zR = -L + 1.9, px = wide ? [-2.7, 0, 2.7] : [-2.3, 0, 2.3], rope = mat({ color: 0x6d1420, roughness: 0.85 });

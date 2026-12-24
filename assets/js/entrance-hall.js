@@ -53,64 +53,41 @@ KFG.dressEntrance = function (o) {
 
   /* ---------- The Word: an open Bible in marble ---------- */
   const word = new THREE.Group(); word.position.set(0, 0, zB); word.scale.setScalar(0.88); scene.add(word);
-  const pale = surface('bibleMarble', 1024, 640, 0.5, (x, y, c) => {
-    const px = x / 150 + 5, py = y / 150 + 2, w = fbm(px, py, 3), n = fbm(px + w * 2.2, py + w * 1.8, 5), v = Math.pow(1 - Math.min(1, Math.abs(n - 0.47) * 15), 3), pit = noise(x / 2.2, y / 2.2), age = fbm(x / 60 + 30, y / 60, 3);
-    const k = 0.94 + (n - 0.45) * 0.22 - (age > 0.5 ? (age - 0.5) * 0.65 : 0) + (pit - 0.5) * 0.03; c[0] = 196 * k - v * 46; c[1] = 184 * k - v * 46; c[2] = 164 * k - v * 44; c[3] = n * 0.5 + pit * 0.25; c[4] = 0.5 + (pit - 0.5) * 0.1;
-  });
-  const paleM = (rx, ry, extra) => mat(Object.assign(maps(pale, rx, ry), { roughness: 1, envMapIntensity: 0.8, side: THREE.DoubleSide }, extra));
-  const BWd = 2.1, BD = 1.3, TW = 2048, TH = 1268;                 // the spread, in metres and in drawing dots
-  const [cc, cg] = canvas(TW, TH), [nc, ng] = canvas(TW, TH), ct = tex(cc), nt = tex(nc, 1, 1, false);
-  function carve() {
-    const [mc, m] = canvas(TW, TH); m.fillStyle = '#fff'; m.strokeStyle = '#fff'; m.textAlign = 'center'; m.textBaseline = 'alphabetic';
-    const line = (s, x, y, size, style) => { m.font = (style || '600') + ' ' + size + 'px "Cormorant Garamond", Georgia, serif'; m.fillText(s, x, y); };
-    const LX = 520, RX = 1528, rule = (x, y) => { m.fillRect(x - 170, y, 130, 4); m.fillRect(x + 40, y, 130, 4); m.save(); m.translate(x, y + 2); m.rotate(Math.PI / 4); m.fillRect(-11, -11, 22, 22); m.restore(); };
-    m.lineWidth = 4; [LX, RX].forEach((x) => m.strokeRect(x - 408, 92, 816, TH - 184));
-    line('S. JOHN', LX, 214, 74); rule(LX, 256);
-    line('And the Word', LX, 432, 120); line('was made flesh,', LX, 570, 114); line('and dwelt', LX, 770, 106); line('among us,', LX, 886, 106); rule(LX, 1010);
-    line('CHAPTER I', RX, 214, 74); rule(RX, 256);
-    ['(and we beheld his glory,', 'the glory as of the', 'only begotten', 'of the Father,)'].forEach((s, i) => line(s, RX, 392 + i * 98, 78));
-    line('full of grace', RX, 836, 118); line('and truth.', RX, 956, 118); line('JOHN 1:14', RX, 1086, 60);
-    cg.globalCompositeOperation = 'source-over'; cg.drawImage(pale.color, 0, 0, TW, TH);
-    // Old gilding left in the cuts: dark edge above, light caught below
-    const tint = (col, dx, dy) => { const [a, b] = canvas(TW, TH); b.drawImage(mc, dx, dy); b.globalCompositeOperation = 'source-in'; b.fillStyle = col; b.fillRect(0, 0, TW, TH); cg.drawImage(a, 0, 0); };
-    tint('rgba(255,248,230,0.75)', 2, 3); tint('rgba(50,28,12,0.9)', -1, -2);
-    const gold = cg.createLinearGradient(0, 0, TW, TH); gold.addColorStop(0, '#5e3c12'); gold.addColorStop(0.5, '#74501d'); gold.addColorStop(1, '#573610'); tint(gold, 0, 0);
-    const shade = cg.createLinearGradient(TW / 2 - 190, 0, TW / 2 + 190, 0); shade.addColorStop(0, 'rgba(40,24,12,0)'); shade.addColorStop(0.5, 'rgba(40,24,12,0.72)'); shade.addColorStop(1, 'rgba(40,24,12,0)'); cg.fillStyle = shade; cg.fillRect(TW / 2 - 190, 0, 380, TH);
-    // The cuts themselves, as relief
-    const [bc, b] = canvas(TW, TH); b.fillStyle = '#000'; b.fillRect(0, 0, TW, TH); b.filter = 'blur(2px)'; b.drawImage(mc, 0, 0);
-    const d = b.getImageData(0, 0, TW, TH).data, im = ng.createImageData(TW, TH);
-    for (let y = 0, i = 0; y < TH; y++) for (let x = 0; x < TW; x++, i += 4) {
-      const l = d[i - (x ? 4 : 0)], r = d[i + (x < TW - 1 ? 4 : 0)], up = y ? d[i - TW * 4] : 0, dn = y < TH - 1 ? d[i + TW * 4] : 0, nx = (r - l) / 90, ny = (up - dn) / 90, k = 127.5 / Math.sqrt(nx * nx + ny * ny + 1);
-      im.data[i] = nx * k + 127.5; im.data[i + 1] = ny * k + 127.5; im.data[i + 2] = k + 127.5; im.data[i + 3] = 255;
-    }
-    ng.putImageData(im, 0, 0); ct.needsUpdate = nt.needsUpdate = true;
-  }
-  carve();
-  if (document.fonts && document.fonts.load && !document.fonts.check('600 100px "Cormorant Garamond"')) document.fonts.load('600 100px "Cormorant Garamond"', 'Word').then(carve, () => {});
+  const BWd = 2.1, BD = 1.3, size = KFG.isPhone() || renderer.capabilities.maxTextureSize < 4096 ? '-small' : '';   // the spread, in metres
+  // The stone was drawn and carved once, by tools/marble-bible.js, and kept as pictures so nobody waits for it
+  const carvedMaps = (name, end) => {
+    const t = (part, srgb) => { const q = T.keep(new THREE.Texture()), url = 'images/marble/' + name + part + end + '.webp'; if (srgb) q.encoding = THREE.sRGBEncoding; q.anisotropy = renderer.capabilities.getMaxAnisotropy(); o.manager.itemStart(url); KFG.fetchPicture(url).then((img) => { q.image = img; q.needsUpdate = true; }).catch(() => {}).then(() => o.manager.itemEnd(url)); return q; };
+    const shine = t('-shine'); return { map: t('', true), normalMap: t('-relief'), roughnessMap: shine, metalnessMap: shine, metalness: 1, roughness: 1 };
+  };
   // The swell of the open pages: a deep gutter, a full crest, then easing down to the edge
   const swell = (x) => { const u = Math.min(1, Math.abs(x) / (BWd / 2)); return 0.05 + 0.155 * smooth(0, 0.2, u) - 0.085 * smooth(0.2, 1, u) + 0.02 * Math.sin(u * Math.PI); };
   const lift = (x, v) => swell(x) + 0.008 * Math.sin(x * 5 + 1) * (v * v) + (x > 0 ? 0.03 * Math.pow(Math.max(0, x / (BWd / 2) - 0.72) / 0.28, 2) * smooth(0.35, 1, v) : 0);  // one corner has lifted a little
   const book = new THREE.Group(), tilt = 0.57; book.position.set(0, 1.12, 0.02); book.rotation.x = tilt; word.add(book);
-  const pg = new THREE.PlaneGeometry(BWd, BD, 120, 24); pg.rotateX(-Math.PI / 2); { const p = pg.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, lift(p.getX(i), p.getZ(i) / BD + 0.5)); pg.computeVertexNormals(); }
-  const page = add(pg, mat({ map: ct, normalMap: nt, roughness: 0.52, envMapIntensity: 0.8, normalScale: new V2(0.9, 0.9) }), 0, 0, 0, book); page.castShadow = true;
-  // The leaves seen at the edges, cut as fine lines
-  const leaves = surface('bibleLeaves', 256, 128, 2.4, (x, y, c) => { const w = noise(x / 40, y / 3) * 1.6, s = Math.sin((y + w) * 0.95) * 0.5 + 0.5, k = 0.66 + s * 0.3 + noise(x / 9, y) * 0.08; c[0] = 214 * k; c[1] = 199 * k; c[2] = 172 * k; c[3] = s; c[4] = 0.7; });
-  const leafM = mat(Object.assign(maps(leaves, 1, 1), { roughness: 1, side: THREE.DoubleSide }));
-  const skirt = (pts, len) => { const pos = [], uvs = [], ix = []; pts.forEach(([x, y, z], i) => { pos.push(x, 0, z, x, y, z); const u = i / (pts.length - 1) * len; uvs.push(u, 0, u, 1); if (i) { const a = i * 2; ix.push(a - 2, a, a - 1, a, a + 1, a - 1); } }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setIndex(ix); g.computeVertexNormals(); const q = add(g, leafM, 0, 0, 0, book); q.castShadow = true; };
-  [1, 0].forEach((v) => { const p = []; for (let i = 0; i <= 120; i++) { const x = -BWd / 2 + BWd * i / 120; p.push([x, lift(x, v), (v - 0.5) * BD]); } skirt(p, 3); });
-  [-1, 1].forEach((s) => { const p = []; for (let i = 0; i <= 24; i++) { const v = i / 24; p.push([s * BWd / 2, lift(s * BWd / 2, v), (v - 0.5) * BD]); } skirt(p, 2); });
+  const pg = new THREE.PlaneGeometry(BWd, BD, 200, 32); pg.rotateX(-Math.PI / 2); { const p = pg.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, lift(p.getX(i), p.getZ(i) / BD + 0.5)); pg.computeVertexNormals(); }
+  const page = add(pg, mat(Object.assign(carvedMaps('word', size), { envMapIntensity: 0.75 })), 0, 0, 0, book); page.castShadow = true;
+  // The leaves at the edges: a few loose ones standing proud, then the rest of the block fanning out to the boards
+  const leaves = surface('bibleLeaves', 1024, 256, 1.5, (x, y, c) => {
+    const e = smooth(0.86, 1, x / 1024), at = (f) => f(x) * (1 - e) + f(x - 1024) * e, w = at((q) => noise(q / 150 + 3, y / 26)) * 7 + at((q) => noise(q / 34, y / 7)) * 1.6, s = (y + w) / 6.4, f = s - Math.floor(s), id = noise(Math.floor(s) * 7.3, 3), line = smooth(0.3, 0, Math.min(f, 1 - f)), age = at((q) => fbm(q / 70 + 8, y / 60, 4));
+    const k = (0.72 + id * 0.26) * (1 - line * 0.5) * (1 - smooth(0.42, 0.72, age) * 0.35) * (0.96 + noise(x / 1.9, y / 1.9) * 0.08); c[0] = 178 * k; c[1] = 163 * k; c[2] = 138 * k; c[3] = id * 1.1 - line * 2.2 + noise(x / 2.4, y / 2.4) * 0.3; c[4] = 0.72; });
+  const leafM = mat(Object.assign(maps(leaves, 1, 1), { roughness: 1, side: THREE.DoubleSide, envMapIntensity: 0.7 }));
+  const FAN = 0.034, STEP = [[0, 0], [0.0035, -0.0012], [0.006, -0.005], [0.006, -0.011], [0.002, -0.0125], [0.002, -0.014], [0.0095, -0.0155], [0.0115, -0.019], [0.0115, -0.025], [0.006, -0.027], [0.006, -0.029], [0.015, -0.031]];   // [out, down] from the top leaf
+  const skirt = (pts, len) => {                                   // pts: [x, y, z, outward x, outward z]
+    const pos = [], uvs = [], ix = [], rows = STEP.length + 1;
+    pts.forEach(([x, y, z, ox, oz], i) => { const u = i / (pts.length - 1) * len; for (let r = 0; r < rows; r++) { const [o, dn] = r < rows - 1 ? STEP[r] : [FAN, -y]; pos.push(x + ox * o, Math.max(0, y + dn), z + oz * o); uvs.push(u, 1 + dn / 0.17); if (i && r) { const a = i * rows + r; ix.push(a - rows - 1, a - rows, a - 1, a - 1, a - rows, a); } } });
+    let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setIndex(ix); g = g.toNonIndexed(); g.computeVertexNormals(); const q = add(g, leafM, 0, 0, 0, book); q.castShadow = true;
+  };
+  [1, 0].forEach((v) => { const p = []; for (let i = 0; i <= 200; i++) { const x = -BWd / 2 + BWd * i / 200; p.push([x, lift(x, v), (v - 0.5) * BD, i === 0 ? -1 : i === 200 ? 1 : 0, v ? 1 : -1]); } skirt(p, 2.2); });
+  [-1, 1].forEach((s) => { const p = []; for (let i = 0; i <= 32; i++) { const v = i / 32; p.push([s * BWd / 2, lift(s * BWd / 2, v), (v - 0.5) * BD, s, i === 0 ? -1 : i === 32 ? 1 : 0]); } skirt(p, 1.4); });
   // Its boards, a little larger than the leaves, with gilded corners
-  const board = new THREE.Shape(), bx = BWd / 2 + 0.06, bz = BD / 2 + 0.06; board.moveTo(-bx, -bz); board.lineTo(bx, -bz); board.lineTo(bx, bz); board.lineTo(-bx, bz); board.lineTo(-bx, -bz);
-  const bg = new THREE.ExtrudeGeometry(board, { depth: 0.045, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 3 }); bg.rotateX(-Math.PI / 2);
-  add(bg, paleM(0.6, 0.6, { color: 0xc9b496 }), 0, -0.055, 0, book).castShadow = true;
-  // A crimson marker laid down the gutter and over the edge
-  { const pts = [[0.03, 0.075, -0.6], [0.045, 0.08, 0], [0.03, 0.078, 0.5], [0.035, 0.07, 0.66], [0.04, -0.06, 0.72], [0.05, -0.2, 0.64], [0.04, -0.34, 0.6]], c = new THREE.CatmullRomCurve3(pts.map((p) => new V3(...p))), pos = [], ix = []; for (let i = 0; i <= 60; i++) { const p = c.getPoint(i / 60); pos.push(p.x - 0.022, p.y, p.z, p.x + 0.022, p.y, p.z); if (i) { const a = i * 2; ix.push(a - 2, a, a - 1, a, a + 1, a - 1); } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix); g.computeVertexNormals(); add(g, mat({ color: 0x4a0d10, roughness: 0.9, side: THREE.DoubleSide }), 0, 0, 0, book).castShadow = true; }
+  const board = new THREE.Shape(), bx = BWd / 2 + 0.075, bz = BD / 2 + 0.075; board.moveTo(-bx, -bz); board.lineTo(bx, -bz); board.lineTo(bx, bz); board.lineTo(-bx, bz); board.lineTo(-bx, -bz);
+  const bg = new THREE.ExtrudeGeometry(board, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.018, bevelSize: 0.018, bevelSegments: 5 }); bg.rotateX(-Math.PI / 2);
+  add(bg, shaftM, 0, -0.055, 0, book).castShadow = true;
 
+  const slabM = mat(Object.assign(carvedMaps('slab', ''), { color: 0xc8b9a2, envMapIntensity: 0.7 }));
   // Pedestal: stone mouldings, a red marble die, and a carved rest under the book
   const square = (P, sx, sz) => { const g = new THREE.LatheGeometry(P.map((p) => new V2(p[0] * Math.SQRT2, p[1])), 4).rotateY(Math.PI / 4).toNonIndexed(); g.scale(sx, 1, sz); g.computeVertexNormals(); return g; };
   const put = (g, m, x, y, z) => { const q = add(g, m, x || 0, y || 0, z || 0, word); q.castShadow = true; return q; };
-  { const g = lat([[0, 0.14], [1.4, 0.14], ...curve([[1.4, 0.14], [1.43, 0.125], [1.43, 0.1]], 4), [1.4, 0.09], [1.4, 0.085], [1.46, 0.07], [1.46, 0]].reverse(), 72), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / 1.6, (p.getZ(i) + p.getY(i) * 2) / 1.6); put(g, stoneTrim); }   // laid flat, so the stone shows no seam
+  { const g = lat([[0, 0.14], [1.4, 0.14], ...curve([[1.4, 0.14], [1.43, 0.125], [1.43, 0.1]], 4), [1.4, 0.09], [1.4, 0.085], [1.46, 0.07], [1.46, 0]].reverse(), 72), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getX(i) / 3.4 + 0.5, (p.getZ(i) + p.getY(i) * 2) / 3.4 * 1.615 * 0.62 + 0.5); put(g, slabM); }   // laid flat, so the stone shows no seam
   put(square([[0.5, 0], [0.5, 0.13], ...curve([[0.49, 0.14], [0.45, 0.17], [0.43, 0.22]], 6), [0.42, 0.23]].concat([[0.41, 0.23]]), 1.35, 1), stoneTrim, 0, 0.14);
   put(new THREE.BoxGeometry(1.06, 0.3, 0.78), shaftM, 0, 0.5);
   put(square([[0.4, 0], [0.42, 0.005], ...curve([[0.42, 0.01], [0.45, 0.05], [0.5, 0.08]], 6), [0.52, 0.085], [0.52, 0.135], [0, 0.136]], 1.35, 1), stoneTrim, 0, 0.64);
@@ -124,6 +101,6 @@ KFG.dressEntrance = function (o) {
 
   /* ---------- Candlelight ---------- */
   [[-4.6, -3], [4.6, -3], [-4.6, -10.5], [4.6, -10.5]].forEach(([x, z]) => { const p = new THREE.PointLight(0xffb978, 0.42, 9, 1.4); p.position.set(x, 3.6, z); scene.add(p); });
-  const s = new THREE.SpotLight(0xffe6c6, 1.25, 14, 0.36, 0.85, 1); s.position.set(-1.9, 6.7, zB + 0.2); s.target.position.set(0, 1.0, zB);
+  const s = new THREE.SpotLight(0xffe0ba, 2.1, 14, 0.4, 0.85, 1); s.position.set(-4, 4.7, zB - 0.5); s.target.position.set(0, 1.0, zB);
   s.castShadow = true; s.shadow.mapSize.set(1024, 1024); s.shadow.camera.near = 2; s.shadow.camera.far = 10; s.shadow.bias = -0.0005; s.shadow.normalBias = 0.015; s.shadow.radius = 4; scene.add(s, s.target); s.userData.base = s.intensity; info.spots.push(s);
 };
