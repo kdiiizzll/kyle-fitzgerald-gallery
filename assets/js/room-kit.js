@@ -72,8 +72,8 @@ KFG.makeKit = function (scene, renderer) {
   const archPath = (S, w, h) => { const s = new S(); s.moveTo(-w / 2, 0); s.lineTo(-w / 2, h); s.absarc(0, h, w / 2, Math.PI, 0, true); s.lineTo(w / 2, 0); s.lineTo(-w / 2, 0); return s; };
 
   /* ---------- Columns with gilded Corinthian capitals ---------- */
-  function leaf(w, h, out, r0) {
-    const g = new THREE.PlaneGeometry(1, 1, 8, 14), p = g.attributes.position;
+  function leaf(w, h, out, r0, nx, ny) {
+    const g = new THREE.PlaneGeometry(1, 1, nx || 8, ny || 14), p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const u = p.getX(i) * 2, t = p.getY(i) + 0.5, lobes = 1 - 0.24 * Math.abs(Math.sin(t * Math.PI * 4)), half = w / 2 * Math.pow(Math.sin(Math.PI * (0.2 + t * 0.74)), 0.7) * lobes, curl = smooth(0.62, 1, t);
       p.setXYZ(i, u * half, h * (t - curl * curl * 0.24), r0 + 0.02 + out * (0.25 * t + curl * 0.75) - Math.abs(u) * half * 0.35 + (Math.abs(u) < 0.1 ? 0.012 : 0));
@@ -192,6 +192,19 @@ KFG.makeKit = function (scene, renderer) {
     const s = add(new THREE.PlaneGeometry(W * 0.95, 1.7), new THREE.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false, opacity: 0.55 }), 0, 0.005, -0.5, g); s.rotation.x = -Math.PI / 2;
   }
 
+  /* ---------- Walnut double doors for an arched opening: d is { x, w, h }, L the depth of the room ---------- */
+  let doorWood = null;
+  function door(d, L) {
+    const oak = doorWood || (doorWood = (() => { const w = wood(true); w.color.setRGB(0.62, 0.55, 0.5); return w; })()), bead = [[0, 0.002], [0.007, 0.016], [0.02, 0.022], [0.032, 0.016], [0.038, 0.002]];
+    const g = new THREE.Group(); g.position.set(d.x, 0, -L - 0.3); scene.add(g); const sp = d.h - d.w / 2, top = sp - 0.19 - 0.98, cast = (q) => { q.castShadow = true; return q; };
+    const leafS = add(new THREE.ShapeGeometry(archPath(THREE.Shape, d.w, sp), 36), oak, 0, 0, 0, g), u = leafS.geometry.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) / d.w, u.getY(i) / 1.6);
+    add(new THREE.BoxGeometry(0.05, d.h, 0.05), gilt, 0, d.h / 2, 0.01, g); cast(add(new THREE.BoxGeometry(d.w, 0.09, 0.07), stoneTrim, 0, sp, 0.03, g));
+    [-1, 1].forEach((k) => {
+      [[0.5, 0.62], [0.98 + top / 2, top]].forEach(([y, h]) => { add(rectangle(bead, d.w / 2 - 0.3, h), gilt, k * d.w / 4, y, 0.004, g); add(rectangle(bead.map((p) => [p[0] * 0.5, p[1] * 0.6]), d.w / 2 - 0.46, h - 0.16), gilt, k * d.w / 4, y, 0.004, g); });
+      add(new THREE.SphereGeometry(0.036, 16, 10), gilt, k * 0.1, 1.05, 0.05, g); add(new THREE.TorusGeometry(0.058, 0.01, 8, 28), gilt, k * 0.1, 0.99, 0.07, g);
+    });
+  }
+
   // Light the gilding and polish with the room itself
   function capture(x, y, z) {
     try {
@@ -201,5 +214,5 @@ KFG.makeKit = function (scene, renderer) {
       scene.environment = T.pmrem.fromCubemap(rt.texture).texture; rt.dispose();
     } catch (e) { /* plain lighting still works */ }
   }
-  return { T, V3, V2, TAU, add, merge, batch, gilt, stoneTrim, breccia, slab, marble, wood, linen, raw, brass, heaven, painted, archPath, leaf, capital, lat, baseG, column, sconce, torchere, branches, halo, waxM, flameM, flicker, soft, FR, frameMaterial, frame, capture };
+  return { T, V3, V2, TAU, add, merge, batch, gilt, stoneTrim, breccia, slab, marble, wood, linen, raw, brass, heaven, painted, archPath, leaf, capital, lat, baseG, column, sconce, torchere, branches, halo, waxM, flameM, flicker, soft, FR, frameMaterial, frame, door, capture };
 };

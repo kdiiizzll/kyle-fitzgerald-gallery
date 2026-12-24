@@ -49,16 +49,7 @@ KFG.dressEntrance = function (o) {
   add(rectangle([[0, 0.004], [0.012, 0.03], [0.04, 0.045], [0.07, 0.03], [0.08, 0.004]], HW, HH), gilt, 0, hy, -L + 0.006);
 
   /* ---------- Walnut doors in the arches ---------- */
-  const oak = K.wood(true); oak.color.setRGB(0.62, 0.55, 0.5); const bead = [[0, 0.002], [0.007, 0.016], [0.02, 0.022], [0.032, 0.016], [0.038, 0.002]];
-  o.doors.forEach((d) => {
-    const g = new THREE.Group(); g.position.set(d.x, 0, -L - 0.3); scene.add(g); const sp = d.h - d.w / 2;
-    const leafS = add(new THREE.ShapeGeometry(archPath(THREE.Shape, d.w, sp), 36), oak, 0, 0, 0, g), u = leafS.geometry.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) / d.w, u.getY(i) / 1.6);
-    box(0.05, d.h, 0.05, gilt, 0, d.h / 2, 0.01, g).castShadow = false; box(d.w, 0.09, 0.07, stoneTrim, 0, sp, 0.03, g);
-    [-1, 1].forEach((k) => {
-      [[0.5, 0.62], [1.62, 1.28]].forEach(([y, h]) => { add(rectangle(bead, d.w / 2 - 0.3, h), gilt, k * d.w / 4, y, 0.004, g); add(rectangle(bead.map((p) => [p[0] * 0.5, p[1] * 0.6]), d.w / 2 - 0.46, h - 0.16), gilt, k * d.w / 4, y, 0.004, g); });
-      add(new THREE.SphereGeometry(0.036, 16, 10), gilt, k * 0.1, 1.05, 0.05, g); add(new THREE.TorusGeometry(0.058, 0.01, 8, 28), gilt, k * 0.1, 0.99, 0.07, g);
-    });
-  });
+  o.doors.forEach((d) => K.door(d, L));
 
   /* ---------- The Word: an open Bible in marble ---------- */
   const word = new THREE.Group(); word.position.set(0, 0, zB); word.scale.setScalar(0.88); scene.add(word);

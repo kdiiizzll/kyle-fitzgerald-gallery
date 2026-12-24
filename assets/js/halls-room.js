@@ -222,7 +222,7 @@ KFG.makeRoomBuilder = function (ctx) {
   /* ---------- Layout ---------- */
   function layout(r) {
     const center = !!r.centerpiece, pairs = Math.ceil(r.works.length / 2);
-    return { W: r.id === 'entrance' ? 13 : center ? 12 : 10, H: 7.4, L: center && !r.works.length ? 15 : 7 + pairs * 8 + 5, center };
+    return { W: r.id === 'entrance' ? 13 : center ? 12 : 10, H: r.id !== 'entrance' && KFG.dressVersailles ? 8.2 : 7.4, L: center && !r.works.length ? 15 : 7 + pairs * 8 + 5, center };
   }
   function sizeFor(work, big) {
     const ratio = work.w / work.h, area = big === 'grand' ? 20.5 : big ? 10.5 : 5.6, maxH = big ? 3.7 : 3.3;
@@ -321,7 +321,7 @@ KFG.makeRoomBuilder = function (ctx) {
   /* ---------- The room ---------- */
   function buildRoom(r, manager) {
     const look = LOOKS[r.id] || LOOKS.entrance, { W, H, L, center } = layout(r);
-    const grand = !!look.grand && !!KFG.dressEntrance;
+    const grand = !!look.grand && !!KFG.dressEntrance, royal = !grand && KFG.dressVersailles && KFG.ROYAL[r.id];   // royal rooms are finished in versailles-hall.js
     const s = new THREE.Scene(); s.background = new THREE.Color(look.fog); s.fog = new THREE.Fog(look.fog, 26, 95);
     const info = { scene: s, W, H, L, art: [], doors: [], spots: [], hemi: null, underfoot: [] };
     const zF = 5, len = L + zF, zMid = zF - len / 2, DADO = 1.05, COVE = 0.95, yC = H - COVE, SKY = 1.75;
@@ -329,7 +329,7 @@ KFG.makeRoomBuilder = function (ctx) {
 
     // Walls above the panelling
     // Old stone, stained and softened by time, without the block pattern
-    const aged = grand && surface('agedStone', 768, 768, 1.4, (x, y, o) => {
+    const aged = (grand || royal) && surface('agedStone', 768, 768, 1.4, (x, y, o) => {
       const wr = (fn) => { const t = smooth(0.8, 1, x / 768), u = smooth(0.8, 1, y / 768), at = (q) => fn(x, q) * (1 - t) + fn(x - 768, q) * t; return at(y) * (1 - u) + at(y - 768) * u; };
       const n = wr((a, b) => fbm(a / 120 + 20, b / 130 + 20, 5)), m = wr((a, b) => fbm(a / 34 + 60, b / 34 + 60, 3)), pit = noise(x / 2.3, y / 2.3), k = 0.74 + n * 0.42 + (m - 0.45) * 0.16 + (pit - 0.5) * 0.05;
       o[0] = 150 * k; o[1] = 134 * k; o[2] = 112 * k; o[3] = n * 1.3 + m * 0.6 + (pit > 0.8 ? -0.4 : 0); o[4] = 0.82;
@@ -348,8 +348,8 @@ KFG.makeRoomBuilder = function (ctx) {
     add(geo(new THREE.ShapeGeometry(es, 32)), wallMat(1, 1), 0, 0, -L);
 
     // Panelling: painted wood with real raised mouldings, rail and skirting
-    const wood = mat({ color: look.dado, roughness: 0.46, metalness: 0, envMapIntensity: 0.9 }), trim = mat({ color: look.trim, roughness: 0.55, metalness: 0, envMapIntensity: 0.9 }), gs = giltSurface('gilt');
-    const gild = mat({ color: 0xe8c88c, roughness: 0.36, metalness: 0.95, envMapIntensity: 1.25 });
+    const wood = mat({ color: look.dado, roughness: 0.46, metalness: 0, envMapIntensity: 0.9 }), trim = mat(Object.assign({ color: royal ? 0xe0d2ba : look.trim, roughness: royal ? 1 : 0.55, metalness: 0, envMapIntensity: royal ? 0.6 : 0.9 }, royal ? maps(aged, 0.6, 0.6) : {}));
+    const gild = mat({ color: royal ? 0xb08a4c : 0xe8c88c, roughness: royal ? 0.44 : 0.36, metalness: 0.95, envMapIntensity: 1.25 });
     const railP = [[0.02, -0.09], [0.026, -0.06], ...curve([[0.03, -0.05], [0.05, -0.03], [0.068, 0], [0.066, 0.02]], 6), [0.066, 0.032], [0, 0.036]];
     const skirtP = [[0.045, 0], [0.045, 0.17], ...curve([[0.045, 0.175], [0.03, 0.2], [0.018, 0.215], [0.014, 0.235]], 5), [0, 0.24]];
     const run = (length, x, z, ry) => {                             // one wall's worth of panelling
@@ -362,8 +362,11 @@ KFG.makeRoomBuilder = function (ctx) {
       for (let i = 0; i < n; i++) at.push(-length / 2 + (i + 0.5) * step);
       put(repeatX(pg, at), wood, 0.565, 0.012); s.add(g);
     };
-    run(len, -W / 2, zMid, Math.PI / 2); run(len, W / 2, zMid, -Math.PI / 2); run(W, 0, zF, Math.PI);
     const archi = 0.2;                                              // width of a door surround
+    let skyMat = null;
+    const both = [[-W / 2, zMid, Math.PI / 2, len], [W / 2, zMid, -Math.PI / 2, len], [0, -L, 0, W], [0, zF, Math.PI, W]], ends = both.slice(0, 2);
+    if (!royal) {
+    run(len, -W / 2, zMid, Math.PI / 2); run(len, W / 2, zMid, -Math.PI / 2); run(W, 0, zF, Math.PI);
     if (center) { const inner = W - 2 * (1.45 + 0.85 + archi); run(inner, 0, -L, 0); const o = 0.6 - archi; if (o > 0.2) { run(o, -W / 2 + o / 2, -L, 0); run(o, W / 2 - o / 2, -L, 0); } }
     else { const o = W / 2 - 1.3 - archi; run(o, -W / 2 + o / 2, -L, 0); run(o, W / 2 - o / 2, -L, 0); }
 
@@ -371,7 +374,6 @@ KFG.makeRoomBuilder = function (ctx) {
     const cornP = [[0.02, -0.34], [0.03, -0.3], ...curve([[0.03, -0.29], [0.06, -0.24], [0.1, -0.21], [0.11, -0.17]], 7), [0.17, -0.17], [0.17, -0.11], ...curve([[0.18, -0.1], [0.21, -0.07], [0.27, -0.03], [0.28, 0]], 7), [0.28, 0.03], [0, 0.04]];
     const coveP = []; for (let i = 0; i <= 18; i++) { const a = i / 18 * Math.PI / 2; coveP.push([COVE * (1 - Math.cos(a)), COVE * Math.sin(a)]); }
     const cream = mat({ color: grand ? 0x9c8d76 : look.floor === 'oak' ? 0xd3e0e8 : 0xe8e2d6, roughness: 0.85, metalness: 0, envMapIntensity: 0.75 });
-    const ends = [[-W / 2, zMid, Math.PI / 2, len], [W / 2, zMid, -Math.PI / 2, len]], both = ends.concat([[0, -L, 0, W], [0, zF, Math.PI, W]]);
     both.forEach(([x, z, ry, l]) => { add(straight(cornP, l), trim, x, yC, z, ry); const b = add(geo(new THREE.BoxGeometry(l, 0.028, 0.03)), gild, x, yC - 0.15, z, ry); b.translateZ(0.12); });
     ends.forEach(([x, z, ry, l]) => add(straight(coveP, l), cream, x, yC, z, ry));
     const cw = W / 2 - COVE - SKY, xs = SKY + cw / 2;
@@ -386,19 +388,21 @@ KFG.makeRoomBuilder = function (ctx) {
     const wellH = 0.75, bar = mat({ color: 0xd8cfbd, roughness: 0.6 });
     [-1, 1].forEach((k) => { const o = add(geo(new THREE.PlaneGeometry(len, wellH)), cream, k * SKY, H + wellH / 2, zMid, -k * Math.PI / 2, false); add(geo(new THREE.BoxGeometry(0.16, 0.16, len)), trim, k * (SKY + 0.03), H - 0.03, zMid); add(geo(new THREE.BoxGeometry(0.03, 0.03, len)), gild, k * (SKY - 0.055), H - 0.06, zMid); });
     [zF, -L].forEach((z, i) => add(geo(new THREE.PlaneGeometry(SKY * 2, wellH)), cream, 0, H + wellH / 2, z, i ? 0 : Math.PI, false));
-    const skyMat = keep(new THREE.MeshBasicMaterial({ map: tex(skyCanvas(), 1, len / 9), fog: false, toneMapped: false }));
+    skyMat = keep(new THREE.MeshBasicMaterial({ map: tex(skyCanvas(), 1, len / 9), fog: false, toneMapped: false }));
     const sky = add(geo(new THREE.PlaneGeometry(SKY * 2, len)), skyMat, 0, H + wellH, zMid, 0, false); sky.rotation.x = Math.PI / 2;
     [-0.6, 0.6].forEach((x) => add(geo(new THREE.BoxGeometry(0.05, 0.09, len)), bar, x, H + wellH - 0.06, zMid, 0, false));
     for (let i = 0, k = Math.round(len / 1.25); i <= k; i++) add(geo(new THREE.BoxGeometry(SKY * 2, 0.07, i % 4 ? 0.04 : 0.1)), bar, 0, H + wellH - 0.05, zF - i * len / k, 0, false);
+
+    }
 
     // Doorways
     const idx = rooms.indexOf(r);
     doors.forEach((d) => {
       const target = d.dir > 0 ? rooms[idx + 1] : rooms[idx - 1], depth = 0.75, sp = d.h - d.w / 2;
-      if (!grand) { const vista = add(geo(new THREE.PlaneGeometry(d.w + 1.2, d.h + 0.6)), keep(new THREE.MeshBasicMaterial({ map: tex(vistaCanvas(LOOKS[target ? target.id : 'entrance'] || LOOKS.entrance)), color: 0xd8d0c4, fog: false })), d.x, (d.h + 0.6) / 2 - 0.1, -L - depth - 0.9, 0, false); vista.userData.vista = true; }
+      if (!grand && !royal) { const vista = add(geo(new THREE.PlaneGeometry(d.w + 1.2, d.h + 0.6)), keep(new THREE.MeshBasicMaterial({ map: tex(vistaCanvas(LOOKS[target ? target.id : 'entrance'] || LOOKS.entrance)), color: 0xd8d0c4, fog: false })), d.x, (d.h + 0.6) / 2 - 0.1, -L - depth - 0.9, 0, false); vista.userData.vista = true; }
       const revealP = [], N = 24; revealP.push([-d.w / 2, 0]); for (let i = 0; i <= N; i++) { const a = Math.PI - i / N * Math.PI; revealP.push([Math.cos(a) * d.w / 2, sp + Math.sin(a) * d.w / 2]); } revealP.push([d.w / 2, 0]);
       const rg = sweep(revealP, [{ at: (p) => [new V3(p[0], p[1], 0), new V3(p[0], p[1], -depth)], n: (v) => new V3(-v[0], -v[1], 0), u: (p) => p.z }]);
-      const rm = trim; add(rg, rm, d.x, 0, -L);
+      const rm = trim; if (royal) rm.side = THREE.DoubleSide; add(rg, rm, d.x, 0, -L);
       const surround = (w1, dep, m, bev) => {
         const sh = arch(new THREE.Shape(), 0, d.w + w1 * 2, d.h + w1); sh.holes.push(arch(new THREE.Path(), 0, d.w, d.h));
         const o = add(geo(new THREE.ExtrudeGeometry(sh, { depth: dep, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 3, curveSegments: 40 })), m, d.x, 0, -L + 0.002); o.castShadow = true;
@@ -411,8 +415,8 @@ KFG.makeRoomBuilder = function (ctx) {
     });
 
     // Floor
-    const oak = look.floor === 'oak', fs = oak ? oakSurface() : marbleSurface(r.id, look), back = 3;
-    const fm = mat(Object.assign(maps(fs, W / 2.6, (len + back) / 2.6), { roughness: 1, metalness: 0, normalScale: new THREE.Vector2(oak ? 0.7 : 0.35, oak ? 0.7 : 0.35), envMapIntensity: 0.55 }));
+    const oak = look.floor === 'oak', fs = royal ? KFG.royalFloor(royal.floor, tools) : oak ? oakSurface() : marbleSurface(r.id, look), back = 3;
+    const fm = mat(Object.assign(maps(fs, royal ? Math.round(W / 2.6) : W / 2.6, royal ? Math.round((len + back) / 2.6) : (len + back) / 2.6), { roughness: 1, metalness: 0, normalScale: new THREE.Vector2(oak ? 0.7 : 0.35, oak ? 0.7 : 0.35), envMapIntensity: 0.55 }));
     if (grand) fm.color.setHex(0xb3a591).convertSRGBToLinear();
     polish(fm, oak ? 0.62 : grand ? 0.6 : 0.85, oak ? 2.6 : 1.5);
     const floor = add(geo(new THREE.PlaneGeometry(W, len + back)), fm, 0, 0, zMid - back / 2); floor.rotation.x = -Math.PI / 2; info.floor = floor; info.underfoot.push(floor);
@@ -421,19 +425,21 @@ KFG.makeRoomBuilder = function (ctx) {
     const veil = (t, o) => keep(new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: o, toneMapped: false }));
     const down = gradientTex([[0, 0.62], [0.35, 0.22], [1, 0]], true), up = gradientTex([[0, 0], [0.7, 0.18], [1, 0.5]], true), left = gradientTex([[0, 0.5], [0.4, 0.16], [1, 0]], false);
     both.forEach(([x, z, ry, l]) => {
+      if (!royal) {
       const a = add(geo(new THREE.PlaneGeometry(l, 1.5)), veil(down, 0.6), x, yC - 1.05, z, ry, false); a.translateZ(0.006);
       const b = add(geo(new THREE.PlaneGeometry(l, 0.5)), veil(up, 0.45), x, DADO + 0.28, z, ry, false); b.translateZ(0.006);
+      }
       const f = add(geo(new THREE.PlaneGeometry(l, 1.3)), veil(up, 0.95), x, 0.004, z, 0, false); f.rotation.set(-Math.PI / 2, 0, ry + Math.PI); f.translateY(-0.65 + 0.0); info.underfoot.push(f);
     });
-    [[-W / 2, -L, 0], [W / 2, -L, 0], [-W / 2, zF, 1], [W / 2, zF, 1]].forEach(([x, z]) => {
+    if (!royal) [[-W / 2, -L, 0], [W / 2, -L, 0], [-W / 2, zF, 1], [W / 2, zF, 1]].forEach(([x, z]) => {
       const kx = x < 0 ? 1 : -1, kz = z < 0 ? 1 : -1;
       const a = add(geo(new THREE.PlaneGeometry(1.1, yC)), veil(left, 0.6), x + kx * 0.55, yC / 2, z + kz * 0.007, kz < 0 ? Math.PI : 0, false); if (kx * kz < 0) a.rotation.z = Math.PI;
       const b = add(geo(new THREE.PlaneGeometry(1.1, yC)), veil(left, 0.6), x + kx * 0.007, yC / 2, z + kz * 0.55, kx * Math.PI / 2, false); if (kx * kz > 0) b.rotation.z = Math.PI;
     });
 
     // Light: daylight from the lantern, and a lamp over every painting
-    const hemi = new THREE.HemisphereLight(0xf4f1ea, look.floor === 'oak' ? 0x59534b : 0x68645c, grand ? 0.2 : 0.42); hemi.userData.base = hemi.intensity; if (grand) { hemi.color.setHex(0xfff0dc); hemi.groundColor.setHex(0x4a3524); } s.add(hemi); info.hemi = hemi;
-    const day = new THREE.DirectionalLight(grand ? 0xffdcb0 : 0xeaf1ff, grand ? 0.12 : 0.3), dusk = grand ? [0.42, 0.37, 0.33] : [1, 1, 1], skyAt = (k) => skyMat.color.setRGB(dusk[0] * k, dusk[1] * k, dusk[2] * k); skyAt(1); day.position.set(0, H + 6, -L / 2); day.target.position.set(0, 0, -L / 2); s.add(day, day.target);
+    const hemi = new THREE.HemisphereLight(0xf4f1ea, look.floor === 'oak' ? 0x59534b : 0x68645c, grand ? 0.2 : royal ? 0.24 : 0.42); hemi.userData.base = hemi.intensity; if (grand || royal) { hemi.color.setHex(0xfff0dc); hemi.groundColor.setHex(0x4a3524); } s.add(hemi); info.hemi = hemi;
+    const day = new THREE.DirectionalLight(grand || royal ? 0xffdcb0 : 0xeaf1ff, grand || royal ? 0.12 : 0.3), dusk = grand ? [0.42, 0.37, 0.33] : [1, 1, 1], skyAt = (k) => (royal ? info.royal && info.royal.skyAt(k) : skyMat.color.setRGB(dusk[0] * k, dusk[1] * k, dusk[2] * k)); skyAt(1); day.position.set(0, H + 6, -L / 2); day.target.position.set(0, 0, -L / 2); s.add(day, day.target);
 
     // Printed introduction on a pale board near the entrance
     if (!grand) {
@@ -442,7 +448,7 @@ KFG.makeRoomBuilder = function (ctx) {
       g.fillStyle = '#231c15'; g.font = '500 96px "Cormorant Garamond", Georgia, serif'; g.fillText(r.name, 76, 232);
       g.fillStyle = '#b08a42'; g.fillRect(80, 272, 100, 4);
       g.fillStyle = '#4b4136'; g.font = 'italic 500 48px "Cormorant Garamond", Georgia, serif'; wrap(g, r.intro, 930).forEach((l, i) => g.fillText(l, 80, 362 + i * 62));
-      const o = add(geo(new THREE.BoxGeometry(1.75, 1.114, 0.03)), mat({ map: tex(c), roughness: 0.85 }), -W / 2 + 0.03, 2.35, r.works.length ? -2.4 : -4, Math.PI / 2); o.castShadow = true;
+      const o = add(geo(new THREE.BoxGeometry(1.75, 1.114, 0.03)), mat(royal ? { map: tex(c), color: 0xc9b48e, roughness: 0.85 } : { map: tex(c), roughness: 0.85 }), -W / 2 + (royal ? 0.07 : 0.03), 2.35, royal ? -3 : r.works.length ? -2.4 : -4, Math.PI / 2); o.castShadow = true;
     }
 
     // Paintings
@@ -464,13 +470,13 @@ KFG.makeRoomBuilder = function (ctx) {
       const armC = new THREE.QuadraticBezierCurve3(new V3(0, ph - 0.03, 0.05), new V3(0, ph + 0.24, 0.12), new V3(0, ph + 0.13, 0.36)); grp.add(new THREE.Mesh(geo(new THREE.TubeGeometry(armC, 14, 0.011, 8)), gild));
       s.add(grp);
       const normal = new V3(0, 0, 1).applyAxisAngle(new V3(0, 1, 0), rotY);
-      const spot = new THREE.SpotLight(0xffe3bd, big === 'grand' ? 2.7 : big ? 1.75 : 1.5, 18, big === 'grand' ? 0.86 : big ? 0.62 : 0.66, 1, 1);
+      const spot = new THREE.SpotLight(0xffe3bd, big === 'grand' ? 2.7 : (big ? 1.75 : 1.5) * (royal ? 1.3 : 1), 18, big === 'grand' ? 0.86 : big ? 0.62 : 0.66, 1, 1);
       spot.position.copy(pos).addScaledVector(normal, big ? 3.9 : 3.0); spot.position.y = H - 0.35; spot.target.position.copy(pos); spot.target.position.y -= 0.2;
       spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.camera.near = 1; spot.shadow.camera.far = 14; spot.shadow.bias = -0.0006; spot.shadow.normalBias = 0.02; spot.shadow.radius = 5;
       s.add(spot, spot.target); spot.userData.base = spot.intensity; info.spots.push(spot);
       info.art.push({ work, group: grp, mesh: cm, w: w + fw * 2, h: h + fw * 2, pos: pos.clone(), normal, spot, big });
     }
-    const artY = (work, big) => Math.max(DADO + 0.62 + sizeFor(work, big).h / 2 + (big ? 0.12 : 0), 2.6);
+    const artY = (work, big) => Math.max(DADO + 0.62 + sizeFor(work, big).h / 2 + (big ? 0.12 : 0) + (royal ? (big ? 0.1 : 0.2) : 0), 2.6);
     r.works.forEach((id, i) => {
       const work = KFG.work(id); if (!work) return; const k = i % 2 ? 1 : -1;
       hang(work, new V3(k * (W / 2 - 0.02), artY(work), -7 - Math.floor(i / 2) * 8), -k * Math.PI / 2, false);
@@ -491,6 +497,7 @@ KFG.makeRoomBuilder = function (ctx) {
     for (let p = 0; p < Math.ceil(r.works.length / 2); p++) bench(-7 - p * 8);
     if (center && !r.works.length && !grand) bench(-L / 2 + 0.5);
     if (grand) KFG.dressEntrance({ scene: s, renderer, info, W, L, yC, zB: (info.zWord = -1.2), aged, silk: wallSurface('judgement', LOOKS.judgement), doors });
+    if (royal) info.royal = KFG.dressVersailles(Object.assign({ scene: s, renderer, info, id: r.id, W, H, L, len, zF, zMid, yC, COVE, DADO, look: royal, aged, giltSurface, doors, center, works: r.works }));
     if (center && !grand) {
       const zR = -L + 1.9, px = [-2.3, 0, 2.3], rope = mat({ color: 0x6d1420, roughness: 0.85 });
       const post = geo(new THREE.LatheGeometry([[0, 0], [0.17, 0], [0.17, 0.018], [0.13, 0.035], [0.05, 0.05], [0.022, 0.08], [0.02, 0.84], [0.034, 0.86], [0.034, 0.9], [0.02, 0.915], [0.038, 0.94], [0.044, 0.965], [0.03, 0.995], [0, 1.005]].map((p) => new THREE.Vector2(p[0], p[1])), 28));
@@ -506,7 +513,7 @@ KFG.makeRoomBuilder = function (ctx) {
       renderer.shadowMap.needsUpdate = true;
       try {
         const rt = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, encoding: THREE.sRGBEncoding, generateMipmaps: false }), cc = new THREE.CubeCamera(0.1, 80, rt);
-        cc.position.set(0, 2.4, -L / 2 + 1.5); s.add(cc); mirrorU.uMirror.value = 0; skyAt(2.6); hemi.intensity = grand ? 0.6 : 0.95;
+        cc.position.set(0, 2.4, -L / 2 + 1.5); s.add(cc); mirrorU.uMirror.value = 0; skyAt(2.6); hemi.intensity = grand || royal ? 0.6 : 0.95;
         cc.update(renderer, s); skyAt(1); hemi.intensity = hemi.userData.base; s.remove(cc);
         const p = pmrem.fromCubemap(rt.texture); keep(p); rt.dispose(); s.environment = p.texture;
       } catch (e) { hemi.intensity = hemi.userData.base = 0.9; }
