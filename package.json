@@ -1,0 +1,8 @@
+{
+  "name": "gallery-of-kyle-fitzgerald",
+  "private": true,
+  "description": "The Gallery of Kyle Fitzgerald: a walk-through 3D art gallery and print shop.",
+  "dependencies": {
+    "stripe": "^17.0.0"
+  }
+}

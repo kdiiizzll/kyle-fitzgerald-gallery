@@ -1,0 +1,10 @@
+# Netlify settings. The site is plain HTML, so there is nothing to build.
+[build]
+  publish = "."
+  functions = "netlify/functions"
+
+# The checkout page calls this address (set checkoutEndpoint in assets/js/data.js to "/api/checkout").
+[[redirects]]
+  from = "/api/checkout"
+  to = "/.netlify/functions/checkout"
+  status = 200

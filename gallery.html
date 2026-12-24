@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Walk the Halls · The Gallery of Kyle Fitzgerald</title>
+  <meta name="description" content="Walk through the grand halls of The Gallery of Kyle Fitzgerald in 3D: sacred paintings lit like a museum, with prints you can collect.">
+  <meta property="og:title" content="Walk the Halls · The Gallery of Kyle Fitzgerald">
+  <meta property="og:description" content="A 3D walk through grand gallery halls of sacred paintings by Kyle Fitzgerald.">
+  <meta property="og:image" content="https://kdiiizzll.github.io/kyle-fitzgerald-gallery/images/josephs-first-message.jpg">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/site.css">
+  <link rel="stylesheet" href="assets/css/halls.css">
+</head>
+<body class="header-dark halls-page" data-no-footer>
+  <main id="main" class="halls" aria-label="Gallery halls">
+    <div id="stage" class="stage" aria-hidden="true"></div>
+
+    <!-- Wayfinding -->
+    <div class="hud hud-top">
+      <button class="room-chip" id="room-chip" type="button" aria-haspopup="dialog" aria-controls="map">
+        <span class="room-num" id="room-num">Room I of IV</span>
+        <span class="room-name" id="room-name">The Entrance Hall</span>
+        <span class="room-map">Map</span>
+      </button>
+    </div>
+
+    <!-- Walking controls -->
+    <div class="hud hud-bottom">
+      <div class="walk">
+        <button class="walk-btn" id="prev" type="button" aria-label="Previous"><span aria-hidden="true">‹</span><small id="prev-label">Back</small></button>
+        <ol class="dots" id="dots" aria-label="Stops in this room"></ol>
+        <button class="walk-btn" id="next" type="button" aria-label="Next"><small id="next-label">Walk in</small><span aria-hidden="true">›</span></button>
+      </div>
+      <p class="walk-hint" id="walk-hint">Use the arrows, your arrow keys or scroll to walk · Click a painting to step up to it</p>
+    </div>
+
+    <!-- Artwork panel -->
+    <aside class="panel" id="panel" aria-live="polite" aria-label="About this painting" hidden>
+      <button class="panel-close" id="panel-close" type="button" aria-label="Hide details">×</button>
+      <div class="panel-body" id="panel-body"></div>
+    </aside>
+
+    <!-- Room map -->
+    <div class="map" id="map" role="dialog" aria-modal="true" aria-labelledby="map-title" hidden>
+      <div class="map-card">
+        <button class="panel-close" id="map-close" type="button" aria-label="Close map">×</button>
+        <p class="eyebrow">Floor plan</p>
+        <h2 id="map-title">Where would you like to go?</h2>
+        <div class="plan" id="plan"></div>
+        <p class="sample-note">Tip: you can also open any painting from <a href="collection.html">the collection</a>.</p>
+      </div>
+    </div>
+
+    <!-- Room title card / loader -->
+    <div class="titlecard" id="titlecard">
+      <div>
+        <p class="eyebrow" id="tc-num">The Gallery of Kyle Fitzgerald</p>
+        <h1 id="tc-name">Welcome</h1>
+        <p id="tc-intro" class="tc-intro"></p>
+        <div class="loader-bar"><i id="tc-bar"></i></div>
+      </div>
+    </div>
+
+    <div class="nogl" id="nogl" hidden>
+      <div>
+        <h1>The halls need 3D graphics</h1>
+        <p>This browser could not start 3D graphics, so the walk-through can't open here. The whole collection is still here to browse and buy.</p>
+        <a class="btn btn-light" href="collection.html">Browse the collection</a>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/common.js"></script>
+  <script src="assets/js/halls-room.js"></script>
+  <script src="assets/js/halls.js"></script>
+</body>
+</html>

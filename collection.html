@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>The Collection · The Gallery of Kyle Fitzgerald</title>
+  <meta name="description" content="Every painting by Kyle Fitzgerald, available as fine art prints, gallery canvases and framed prints. Search and filter the full collection.">
+  <meta property="og:title" content="The Collection · The Gallery of Kyle Fitzgerald">
+  <meta property="og:image" content="https://kdiiizzll.github.io/kyle-fitzgerald-gallery/images/peace-be-still.jpg">
+  <link rel="icon" href="images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body data-page="collection">
+  <main id="main">
+    <header class="page-head">
+      <div class="wrap">
+        <p class="eyebrow">The collection</p>
+        <h1>Every painting, ready to collect</h1>
+        <p>Browse the whole gallery in one place. Each work is offered as a fine art print, a gallery canvas, or framed in antique gold.</p>
+      </div>
+    </header>
+    <section class="wrap" style="padding-bottom:110px">
+      <form class="toolbar" id="filters" role="search" onsubmit="return false">
+        <div class="search"><label for="q">Search</label><input id="q" type="search" placeholder="Title, scripture or subject" autocomplete="off"></div>
+        <div><label for="room">Room</label><select id="room"><option value="">All rooms</option></select></div>
+        <div><label for="theme">Theme</label><select id="theme"><option value="">All themes</option></select></div>
+        <div><label for="sort">Sort</label><select id="sort"><option value="gallery">Gallery order</option><option value="title">Title A–Z</option><option value="land">Wide first</option><option value="tall">Tall first</option></select></div>
+      </form>
+      <p class="result-count" id="count" aria-live="polite"></p>
+      <div class="grid" id="grid"></div>
+    </section>
+  </main>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/common.js"></script>
+  <script src="assets/js/pages.js"></script>
+</body>
+</html>
