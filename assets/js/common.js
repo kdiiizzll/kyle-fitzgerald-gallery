@@ -15,7 +15,13 @@
   KFG.imgHD = (w) => 'images/hd/' + w.file;
   KFG.isPhone = () => matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 760;
   KFG.img3D = (w, maxTexture) => 'images/' + (KFG.isPhone() || maxTexture < 4096 ? 'md/' : 'hd/') + w.file;
-  KFG.frameHTML = (w, extra) => '<span class="frame frame--' + (w.frame || 'gilt') + '"' + (extra || '') + '><img src="' + KFG.img(w) + '" alt="' + KFG.esc(KFG.fullTitle(w) + ' by ' + C.artist) + '" width="' + w.w + '" height="' + w.h + '" loading="lazy" decoding="async"></span>';
+  KFG.frameHTML = (w, extra) => '<span class="frame frame--' + (w.frame || 'gilt') + '"' + (extra || '') + ' style="--r:' + (w.w / w.h).toFixed(4) + '"><img src="' + KFG.img(w) + '" alt="' + KFG.esc(KFG.fullTitle(w) + ' by ' + C.artist) + '" width="' + w.w + '" height="' + w.h + '" loading="lazy" decoding="async"></span>';
+
+  /* ---------- A picture that fails to load is tried again ---------- */
+  document.addEventListener('error', (e) => {
+    const i = e.target; if (!i || i.tagName !== 'IMG') return; const n = +(i.dataset.tries || 0) + 1; if (n > 4) return;
+    i.dataset.tries = n; const url = i.src.replace(/[?&]try=\d+/, ''); setTimeout(() => { i.src = url + '?try=' + n; }, 400 * Math.pow(2, n));
+  }, true);
 
   /* ---------- Cart (saved in this browser) ---------- */
   const KEY = 'kfg-cart-v1';

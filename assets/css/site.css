@@ -144,8 +144,7 @@ body:not(.header-over):not(.header-dark) .sound-btn[aria-pressed="true"] { color
 .card { display: flex; flex-direction: column; gap: 18px; text-decoration: none; }
 .card-art { display: grid; place-items: center; aspect-ratio: 1 / 1; background: var(--ivory-2); padding: 12%; transition: background 0.5s var(--ease); position: relative; overflow: hidden; }
 .card-art::before { content: ''; position: absolute; inset: -20% -20% auto; height: 70%; background: radial-gradient(ellipse at 50% 0%, rgba(255, 248, 230, 0.85), transparent 70%); opacity: 0.6; transition: opacity 0.5s var(--ease); }
-.card .frame { --fw: 10px; transition: transform 0.6s var(--ease), box-shadow 0.6s var(--ease); max-height: 100%; }
-.card .frame img { max-height: 100%; object-fit: contain; }
+.card .frame { --fw: 10px; transition: transform 0.6s var(--ease), box-shadow 0.6s var(--ease); width: min(100%, calc((100% - 20px) * var(--r, 1) + 20px)); }  /* --r: the painting's own proportions, so its place is kept while it loads and it is never cropped */
 .card:hover .card-art { background: #e6dece; }
 .card:hover .card-art::before { opacity: 1; }
 .card:hover .frame { transform: translateY(-4px) scale(1.02); }

@@ -31,13 +31,26 @@
   const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   const lerp = (a, b, t) => a + (b - a) * t;
 
-  /* ---------- Painting images (cached across rooms) ---------- */
-  const artTex = {};
+  /* ---------- Painting images (cached across rooms) ----------
+     Each painting hangs at once from its light copy, then sharpens when the large one arrives. */
+  const artTex = {}, sharp = {};
+  let sharpening = Promise.resolve();
+  const setPicture = (t, img) => { t.image = img; t.needsUpdate = true; };
+  function sharpen(work) {
+    if (sharp[work.id]) return; sharp[work.id] = 'waiting';
+    sharpening = sharpening.then(async () => {
+      if (!room || !room.art.some((a) => a.work === work)) { sharp[work.id] = ''; return; }   // the visitor has moved on
+      try { const img = await KFG.fetchPicture(KFG.img3D(work, renderer.capabilities.maxTextureSize)); if (img.decode) await img.decode().catch(() => {}); setPicture(artTex[work.id], img); sharp[work.id] = 'done'; }
+      catch (e) { sharp[work.id] = ''; }                                                       // the light copy stays on the wall
+    });
+  }
   function loadArt(work, manager) {
     if (artTex[work.id]) return artTex[work.id];
-    const t = new THREE.TextureLoader(manager).load(KFG.img3D(work, renderer.capabilities.maxTextureSize));
-    t.encoding = THREE.sRGBEncoding; t.anisotropy = maxAniso;
-    return (artTex[work.id] = t);
+    const t = artTex[work.id] = new THREE.Texture(), url = KFG.img(work);
+    t.format = THREE.RGBFormat; t.encoding = THREE.sRGBEncoding; t.anisotropy = maxAniso;
+    manager.itemStart(url);
+    KFG.fetchPicture(url).then((img) => { if (sharp[work.id] !== 'done') setPicture(t, img); }).catch(() => { delete artTex[work.id]; }).then(() => manager.itemEnd(url));
+    return t;
   }
 
   /* ---------- Room building (see halls-room.js) ---------- */
@@ -303,6 +316,7 @@
         if (done) return; done = true;
         $('tc-bar').style.width = '100%';
         room.capture();
+        room.art.forEach((a) => sharpen(a.work));
         const wait = Math.max(0, (reduced ? 300 : 1500) - (performance.now() - started));
         setTimeout(() => {
           tc.classList.add('out'); busy = false;
@@ -324,7 +338,7 @@
       resize();
       // every painting may already be loaded from an earlier room: the manager then never fires
       if (!started) setTimeout(finish, 60);
-      setTimeout(finish, 8000);
+      setTimeout(finish, 20000);
     }, tc.classList.contains('out') ? 700 : 0);
   }
 

@@ -3,6 +3,19 @@
    gilding, wood, painted skies, columns, candles and picture frames.
    ===================================================================== */
 window.KFG = window.KFG || {};
+/* Fetch a picture and never give up at the first stumble: a failed or stalled download is tried again. */
+KFG.fetchPicture = (url) => new Promise((done, fail) => {
+  let settled = false, tries = 0, failed = 0; const MAX = 5;
+  const go = () => {
+    if (settled || tries >= MAX) return; const n = tries++, img = new Image();
+    const stalled = setTimeout(go, 25000);
+    img.onload = () => { clearTimeout(stalled); if (!settled) { settled = true; done(img); } };
+    img.onerror = () => { clearTimeout(stalled); failed++; if (settled) return; if (failed >= MAX) { settled = true; fail(new Error('Picture did not load: ' + url)); } else setTimeout(go, 500 * Math.pow(2, n)); };
+    img.src = url + (n ? (url.includes('?') ? '&' : '?') + 'try=' + n : '');
+  };
+  go();
+});
+KFG.loadTexture = (url, onLoad, _, onError) => { KFG.fetchPicture(url).then((img) => { const t = new THREE.Texture(img); t.format = THREE.RGBFormat; t.needsUpdate = true; onLoad(t); }).catch((e) => { if (onError) onError(e); }); };
 KFG.makeKit = function (scene, renderer) {
   const T = KFG.makeRoomBuilder({ renderer, rooms: [], ROMAN: [], loadArt: null, keep: (x) => x }).tools;
   const { mat, canvas, surface, tex, maps, curve, rectangle, noise, fbm, smooth } = T;
