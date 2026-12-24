@@ -67,10 +67,10 @@ KFG.makeKit = function (scene, renderer) {
   const mix = (a, b, t) => a + (b - a) * t;
   // Old-master sky: deep blue above, amber at the horizon, sunlit cloud banks. wrapX makes the two sides meet.
   function heaven(w, h, seed, unit, horizon, wrapX) {
-    const [c, g] = canvas(w, h), im = g.createImageData(w, h), d = im.data;
+    const key = 'heaven' + [w, h, seed, unit, horizon, !!wrapX], done = KFG.surfaces[key]; if (done) return done;
     const dens = (x, y) => { const q = fbm(x * 0.8 + seed, y * 1.1 + seed * 1.7, 3); return fbm(x + q * 1.5 + seed * 3, y * 1.45 + q * 1.1 + seed, 5); };
     const at = (x, y) => { if (!wrapX) return dens(x / unit, y / unit); const t = smooth(0.85, 1, x / w), a = dens(x / unit, y / unit); return t ? a * (1 - t) + dens((x - w) / unit, y / unit) * t : a; };
-    for (let y = 0, p = 0; y < h; y++) {
+    const paint = ([im], y0, y1) => { const d = im.data; for (let y = y0, p = 0; y < y1; y++) {
       const v = y / h, warm = smooth(0.35, 1, v) * horizon, low = smooth(0.1, 0.95, v);
       for (let x = 0; x < w; x++, p += 4) {
         const n = at(x, y), m = smooth(0.5 - low * 0.09, 0.66 - low * 0.05, n), lit = Math.max(0, Math.min(1, 0.55 + (n - at(x + unit * 0.05, y - unit * 0.09)) * 5.5));
@@ -78,8 +78,8 @@ KFG.makeKit = function (scene, renderer) {
         const cr = mix(126, 246, lit), cg = mix(116, 226, lit), cb = mix(112, 190, lit), age = 0.94 + (noise(x / 2.2, y / 2.2) - 0.5) * 0.07;
         d[p] = mix(sr, cr, m) * age; d[p + 1] = mix(sg, cg, m) * age * 0.98; d[p + 2] = mix(sb, cb, m) * age * 0.9; d[p + 3] = 255;
       }
-    }
-    g.putImageData(im, 0, 0); return c;
+    } };
+    return (KFG.surfaces[key] = T.paintMaps(key, w, h, 1, paint)[0]);
   }
   const painted = (t, glow, extra) => new THREE.MeshStandardMaterial(Object.assign({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: glow, roughness: 0.85, envMapIntensity: 0.6 }, extra));
   const archPath = (S, w, h) => { const s = new S(); s.moveTo(-w / 2, 0); s.lineTo(-w / 2, h); s.absarc(0, h, w / 2, Math.PI, 0, true); s.lineTo(w / 2, 0); s.lineTo(-w / 2, 0); return s; };

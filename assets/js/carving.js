@@ -13,33 +13,34 @@ window.KFG = window.KFG || {};
   const small = () => KFG.isPhone ? KFG.isPhone() : innerWidth < 760;
 
   KFG.carving = function (T) {
-    const { canvas, geo, fbm, noise, smooth } = T, cache = KFG.surfaces = KFG.surfaces || {};
+    const { geo, fbm, noise, smooth } = T, cache = KFG.surfaces = KFG.surfaces || {};
 
     /* height(t, v) in metres: t runs 0..1 along one repeat, v 0..1 across the moulding.
        paint(o, t, v, h, hollow, wear, x, y) fills o = [r, g, b, roughness, metal]; hollow is above 0 in recesses, below 0 on crests. */
     function skin(key, W, H, len, wide, height, paint) {
       if (cache[key]) return cache[key];
-      const h = new Float32Array(W * H), soft = new Float32Array(W * H), tmp = new Float32Array(W * H);
-      for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) h[i] = height((x + 0.5) / W, 1 - (y + 0.5) / H);
+      const [cc, nc, rc] = T.paintMaps(key, W, H, 3, ([ci, ni, ri], y0, y1) => {
+      const h = new Float32Array(W * H), soft = new Float32Array(W * H), tmp = new Float32Array(W * H), rim = Math.max(1, Math.round(0.011 / wide * H)) + 1, a0 = Math.max(0, y0 - rim), a1 = Math.min(H, y1 + rim);
+      for (let y = a0, i = a0 * W; y < a1; y++) for (let x = 0; x < W; x++, i++) h[i] = height((x + 0.5) / W, 1 - (y + 0.5) / H);
       const rx = Math.max(1, Math.round(0.011 / len * W)), ry = Math.max(1, Math.round(0.011 / wide * H));
-      for (let y = 0; y < H; y++) { let s = 0; const r = y * W; for (let k = -rx; k <= rx; k++) s += h[r + (k + W * 4) % W]; for (let x = 0; x < W; x++) { tmp[r + x] = s / (2 * rx + 1); s += h[r + (x + rx + 1) % W] - h[r + (x - rx + W * 4) % W]; } }
-      for (let x = 0; x < W; x++) { let s = 0; const g = (y) => tmp[clamp(y, 0, H - 1) * W + x]; for (let k = -ry; k <= ry; k++) s += g(k); for (let y = 0; y < H; y++) { soft[y * W + x] = s / (2 * ry + 1); s += g(y + ry + 1) - g(y - ry); } }
-      const make = () => { const [c, g] = canvas(W, H); return [c, g, g.createImageData(W, H)]; }, [cc, cg, ci] = make(), [nc, ng, ni] = make(), [rc, rg, ri] = make();
+      for (let y = a0; y < a1; y++) { let s = 0; const r = y * W; for (let k = -rx; k <= rx; k++) s += h[r + (k + W * 4) % W]; for (let x = 0; x < W; x++) { tmp[r + x] = s / (2 * rx + 1); s += h[r + (x + rx + 1) % W] - h[r + (x - rx + W * 4) % W]; } }
+      for (let x = 0; x < W; x++) { let s = 0; const g = (y) => tmp[clamp(y, 0, H - 1) * W + x]; for (let k = -ry; k <= ry; k++) s += g(y0 + k); for (let y = y0; y < y1; y++) { soft[y * W + x] = s / (2 * ry + 1); s += g(y + ry + 1) - g(y - ry); } }
       const gx = W / len / 2, gy = H / wide / 2, o = [0, 0, 0, 0, 1];
-      for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
-        const p = i * 4, e = smooth(0.85, 1, x / W), wear = fbm(x / 60, y / 44, 4) * (1 - e) + fbm((x - W) / 60, y / 44, 4) * e;
+      for (let y = y0, i = y0 * W; y < y1; y++) for (let x = 0; x < W; x++, i++) {
+        const p = (i - y0 * W) * 4, e = smooth(0.85, 1, x / W), wear = fbm(x / 60, y / 44, 4) * (1 - e) + fbm((x - W) / 60, y / 44, 4) * e;
         const nx = (h[y * W + (x + W - 1) % W] - h[y * W + (x + 1) % W]) * gx, ny = (h[Math.min(H - 1, y + 1) * W + x] - h[Math.max(0, y - 1) * W + x]) * gy, k = 1 / Math.sqrt(nx * nx + ny * ny + 1);
         ni.data[p] = (nx * k * 0.5 + 0.5) * 255; ni.data[p + 1] = (ny * k * 0.5 + 0.5) * 255; ni.data[p + 2] = (k * 0.5 + 0.5) * 255; ni.data[p + 3] = 255;
         paint(o, (x + 0.5) / W, 1 - (y + 0.5) / H, h[i], (soft[i] - h[i]) / 0.004, wear, x, y);
         ci.data[p] = o[0]; ci.data[p + 1] = o[1]; ci.data[p + 2] = o[2]; ci.data[p + 3] = 255;
         ri.data[p] = 255; ri.data[p + 1] = clamp(o[3], 0, 1) * 255; ri.data[p + 2] = clamp(o[4], 0, 1) * 255; ri.data[p + 3] = 255;
       }
-      cg.putImageData(ci, 0, 0); ng.putImageData(ni, 0, 0); rg.putImageData(ri, 0, 0);
+      });
       return (cache[key] = { color: cc, normal: nc, rough: rc });
     }
 
     /* The moulding around a w x h picture. P is the profile [out, up]; a whole number of repeats fits every side. */
     function rail(P, w, h, len, height, step) {
+      if (KFG.helper) height = null;
       const pos = [], nor = [], uv = [], idx = [], res = (step || 0.0065) * (small() ? 1.8 : 1), seg = [], run = [0];
       for (let i = 0; i < P.length - 1; i++) { const a = P[i + 1][0] - P[i][0], b = P[i + 1][1] - P[i][1], l = Math.hypot(a, b) || 1e-6; seg.push([b / l, -a / l]); run.push(run[i] + l); }
       const all = run[run.length - 1], out = seg.map((s) => [-s[0], -s[1]]);           // out: the way each face looks, [away from the picture, away from the wall]
@@ -68,7 +69,7 @@ window.KFG = window.KFG || {};
     let leafG = null;
     function acanthus() {
       if (leafG) return leafG;
-      const N = small() ? 22 : 36, M = small() ? 30 : 52, pos = [], uv = [], idx = [];
+      const N = KFG.helper ? 1 : small() ? 22 : 36, M = KFG.helper ? 1 : small() ? 30 : 52, pos = [], uv = [], idx = [];
       for (let i = 0; i <= N; i++) for (let j = 0; j <= M; j++) {
         const u = i / N * 2 - 1, v = j / M, a = Math.abs(u), lobe = Math.abs(Math.sin(v * PI * 4.5 + 0.35)), wd = 0.4 * Math.pow(Math.sin(PI * clamp(0.1 + v * 0.89, 0, 1)), 0.62) * (0.66 + 0.34 * Math.sqrt(lobe));
         const y = v + a * a * 0.1 * lobe * (1 - v), ray = Math.cos((v * 4.5 - a * 0.85) * TAU), rib = Math.exp(-a * a * 130);
@@ -160,14 +161,13 @@ window.KFG = window.KFG || {};
   /* ---------- Ageing ---------- */
   let grain = null;                                                    // broad stains, fine grain and hairline cracks, tiling without a seam
   function grainMap(T) {
-    if (grain) return grain; const S = 512, [c, g] = T.canvas(S, S), im = g.createImageData(S, S), L = (x, y, n, s) => T.hash(((x % n) + n) % n + s * 977, ((y % n) + n) % n + s * 131);
+    if (grain && !KFG.helper) return grain; const S = 512, L = (x, y, n, s) => T.hash(((x % n) + n) % n + s * 977, ((y % n) + n) % n + s * 131);
     const N = (x, y, n, s) => { const px = x / S * n, py = y / S * n, a = Math.floor(px), b = Math.floor(py), u = T.smooth(0, 1, px - a), v = T.smooth(0, 1, py - b); return (L(a, b, n, s) * (1 - u) + L(a + 1, b, n, s) * u) * (1 - v) + (L(a, b + 1, n, s) * (1 - u) + L(a + 1, b + 1, n, s) * u) * v; };
     const F = (x, y, n, s, o) => { let q = 0, a = 0.5, t = 0; for (let i = 0; i < o; i++) { q += a * N(x, y, n, s + i); t += a; a *= 0.55; n *= 2; } return q / t; };
-    for (let y = 0, i = 0; y < S; y++) for (let x = 0; x < S; x++, i += 4) {
+    const c = T.surface('frame-grain', S, S, 0, (x, y, o) => {
       const px = x / S * 14, py = y / S * 14, a = Math.floor(px), b = Math.floor(py); let d1 = 9, d2 = 9; for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) { const d = Math.hypot(a + k + L(a + k, b + j, 14, 40) - px, b + j + L(a + k, b + j, 14, 41) - py); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; }
-      im.data[i] = clamp((F(x, y, 5, 1, 5) - 0.5) * 1.9 + 0.5, 0, 1) * 255; im.data[i + 1] = F(x, y, 64, 12, 3) * 255; im.data[i + 2] = T.smooth(0.0, 0.05, d2 - d1 + (N(x, y, 32, 30) - 0.5) * 0.05) * 255; im.data[i + 3] = 255;
-    }
-    g.putImageData(im, 0, 0); const t = grain = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
+      o[0] = clamp((F(x, y, 5, 1, 5) - 0.5) * 1.9 + 0.5, 0, 1) * 255; o[1] = F(x, y, 64, 12, 3) * 255; o[2] = T.smooth(0.0, 0.05, d2 - d1 + (N(x, y, 32, 30) - 0.5) * 0.05) * 255;
+    }).color, t = grain = new THREE.CanvasTexture(c); if (KFG.workshop) KFG.workshop.uses(c, t); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
   }
   const lin = (r, g, b) => new THREE.Color(r / 255, g / 255, b / 255).convertSRGBToLinear();
   /* soot: what gathers in hollows; rub: what shows where the surface has worn; amt: [grime, wear, staining, surface texture]; crest: brightening on edges */
@@ -193,6 +193,7 @@ window.KFG = window.KFG || {};
   }
 
   KFG.patina = function (renderer, T, grp, size) {
+    if (KFG.helper) { grainMap(T); return; }
     const K = depthKit(), meshes = []; const box = new THREE.Box3();
     grp.children.forEach((m) => { if (m.isMesh) meshes.push(m); });
     const flat = new THREE.Scene(), seen = new Set();

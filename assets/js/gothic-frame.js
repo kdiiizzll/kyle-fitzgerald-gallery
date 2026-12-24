@@ -104,7 +104,21 @@ window.KFG = window.KFG || {};
     return { P: new Float32Array(P), N: new Float32Array(N), C: new Float32Array(C), U: new Float32Array(U), I: new Uint32Array(I) };
   }
   const carved = {};
+  KFG.carveGargoyle = () => sculpt(beast, [-0.56, -0.05, -0.31], [0.56, 1.13, 0.67], 0.0165);
+  // The gargoyle takes a second to carve, so it was carved once and kept (see tools/gargoyle.js). Without that file it is carved here.
+  let fetching = null;
+  KFG.gothicReady = () => (carved.beast ? Promise.resolve() : fetching || (fetching = Promise.resolve().then(() => fetch('images/carved/gargoyle.bin')).then((r) => {
+    if (!r.ok) throw 0; return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  }).then((b) => {
+    const [n, m] = new Uint32Array(b, 0, 2), q = new Int16Array(b, 8); let at = 0;
+    const run = (count, step) => { const o = new Int32Array(count); for (let i = 0; i < count; i++) o[i] = q[at++] + (i < step ? 0 : o[i - step]); return o; };
+    const p = run(n * 3, 3), nn = run(n * 3, 3), sh = run(n, 1), ao = run(n, 1), I = new Uint32Array(run(m, 1)), P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), U = new Float32Array(n * 2);
+    for (let i = 0; i < n * 3; i++) { P[i] = p[i] / 20000; N[i] = nn[i] / 10000; }
+    for (let i = 0; i < n; i++) { const k = sh[i] / 20000, a = ao[i] / 20000, x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; C[i * 3] = k; C[i * 3 + 1] = k * (0.97 + 0.03 * a); C[i * 3 + 2] = k * (0.92 + 0.08 * a); U[i * 2] = x + z * 0.75; U[i * 2 + 1] = y + z * 0.5; }
+    carved.beast = { P, N, C, U, I };
+  }).catch(() => { fetching = null; })));
   const form = (key, make) => {
+    if (KFG.helper) return new THREE.BoxGeometry(1, 1, 1);
     const d = carved[key] || (carved[key] = make()), g = new THREE.BufferGeometry();
     [['position', d.P, 3], ['normal', d.N, 3], ['color', d.C, 3], ['uv', d.U, 2]].forEach(([k, a, n]) => g.setAttribute(k, new THREE.BufferAttribute(a, n))); g.setIndex(new THREE.BufferAttribute(d.I, 1)); return g;
   };
@@ -209,7 +223,7 @@ window.KFG = window.KFG || {};
 
     // Gargoyles at the top corners, looking out and away from the picture
     const beastM = stoneM.clone(); beastM.side = THREE.DoubleSide; T.keep && T.keep(beastM);
-    const gar = form('beast', () => sculpt(beast, [-0.56, -0.05, -0.31], [0.56, 1.13, 0.67], 0.0165));
+    const gar = form('beast', KFG.carveGargoyle);
     [-1, 1].forEach((k) => {
       const g = show(gar, beastM); g.position.set(k * (bx + 0.01), head_ + 0.135, 0.2); g.rotation.set(0.06, k * 0.5, 0); g.scale.set(k * 0.58, 0.58, 0.58);
     });

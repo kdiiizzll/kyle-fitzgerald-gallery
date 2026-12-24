@@ -37,27 +37,31 @@ KFG.makeRoomBuilder = function (ctx) {
   /* ---------- Surface maps: fn(x, y) fills [r, g, b, height, roughness] ---------- */
   function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
   const cache = KFG.surfaces = KFG.surfaces || {};     // drawn once, shared by every room on the page
+  // Pictures (colour, relief, polish) painted in strips: paint(data, from, to) fills those rows. The spare processor cores help when there are any (workshop.js)
+  function paintMaps(key, w, h, count, paint) {
+    const sent = KFG.workshop && KFG.workshop.take(key, w, h, count, paint); if (sent) return sent;
+    const all = Array.from({ length: count }, () => canvas(w, h)), d = all.map(([, g]) => g.createImageData(w, h)); paint(d, 0, h); return all.map(([c, g], i) => { g.putImageData(d[i], 0, 0); return c; });
+  }
   function surface(key, w, h, bump, fn) {
     if (cache[key]) return cache[key];
-    const [cc, cg] = canvas(w, h), [nc, ng] = canvas(w, h), [rc, rg] = canvas(w, h);
-    const ci = cg.createImageData(w, h), ni = ng.createImageData(w, h), ri = rg.createImageData(w, h);
-    const H = new Float32Array(w * h), o = [0, 0, 0, 0, 0];
-    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
-      fn(x, y, o); const p = i * 4;
+    const [cc, nc, rc] = paintMaps(key, w, h, 3, ([ci, ni, ri], y0, y1) => {
+    const H = new Float32Array(w * (y1 - y0 + 2)), o = [0, 0, 0, 0, 0];                  // one row more on either side, for the slope at the edges
+    for (let y = y0 - 1, i = 0; y <= y1; y++) for (let x = 0; x < w; x++, i++) {
+      fn(x, (y + h) % h, o); if (y < y0 || y === y1) { H[i] = o[3]; continue; } const p = (i - w) * 4;
       ci.data[p] = o[0]; ci.data[p + 1] = o[1]; ci.data[p + 2] = o[2]; ci.data[p + 3] = 255;
       H[i] = o[3];
       ri.data[p] = 255; ri.data[p + 1] = Math.max(0, Math.min(255, o[4] * 255)); ri.data[p + 2] = 255; ri.data[p + 3] = 255;
     }
-    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
-      const l = H[y * w + (x + w - 1) % w], r = H[y * w + (x + 1) % w], u = H[((y + h - 1) % h) * w + x], d = H[((y + 1) % h) * w + x];
+    for (let y = 1, i = 0; y <= y1 - y0; y++) for (let x = 0; x < w; x++, i++) {
+      const l = H[y * w + (x + w - 1) % w], r = H[y * w + (x + 1) % w], u = H[(y - 1) * w + x], d = H[(y + 1) * w + x];
       const nx = (l - r) * bump, ny = (d - u) * bump, k = 1 / Math.sqrt(nx * nx + ny * ny + 1), p = i * 4;
       ni.data[p] = (nx * k * 0.5 + 0.5) * 255; ni.data[p + 1] = (ny * k * 0.5 + 0.5) * 255; ni.data[p + 2] = (k * 0.5 + 0.5) * 255; ni.data[p + 3] = 255;
     }
-    cg.putImageData(ci, 0, 0); ng.putImageData(ni, 0, 0); rg.putImageData(ri, 0, 0);
+    });
     return (cache[key] = { color: cc, normal: nc, rough: rc });
   }
   function tex(c, rx, ry, srgb) {
-    const t = keep(new THREE.CanvasTexture(c));
+    const t = keep(new THREE.CanvasTexture(c)); if (KFG.workshop) KFG.workshop.uses(c, t);
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx || 1, ry || 1); t.anisotropy = maxAniso;
     if (srgb !== false) t.encoding = THREE.sRGBEncoding;
     return t;
@@ -529,6 +533,6 @@ KFG.makeRoomBuilder = function (ctx) {
     return info;
   }
   // The Rotunda (rotunda-room.js) shares these materials and mouldings.
-  const tools = { mat, geo, keep, canvas, surface, tex, maps, curve, sweep, straight, rectangle, noise, fbm, smooth, hash, marbleSurface, wallSurface, blobTex, pmrem, FRAME_P };
+  const tools = { mat, geo, keep, canvas, paintMaps, surface, tex, maps, curve, sweep, straight, rectangle, noise, fbm, smooth, hash, marbleSurface, wallSurface, blobTex, pmrem, FRAME_P };
   return { buildRoom, layout, sizeFor, reflect, tools };
 };

@@ -298,7 +298,7 @@
   function hint() { if (hinted) return; hinted = true; setTimeout(() => $('walk-hint').classList.add('gone'), 2500); }
 
   /* ---------- Rooms: title card, build, fade in ---------- */
-  let currentRoom = null, busy = false;
+  let currentRoom = null, busy = false, ready = false;                 // ready: every surface and painting is in, so the room may be drawn
   const tc = $('titlecard');
   function enterRoom(r, opts) {
     if (busy) return; busy = true; opts = opts || {};
@@ -317,9 +317,9 @@
       const finish = () => {
         if (done) return; done = true;
         $('tc-bar').style.width = '100%';
-        room.capture();
+        room.capture(); ready = true;
         room.art.forEach((a) => sharpen(a.work));
-        const wait = Math.max(0, (reduced ? 300 : 1500) - (performance.now() - started));
+        const wait = Math.max(0, (reduced ? 300 : 1000) - (performance.now() - started));
         setTimeout(() => {
           tc.classList.add('out'); busy = false;
           // walk in from the doorway
@@ -329,17 +329,25 @@
       };
       manager.onProgress = (url, loaded, total) => { $('tc-bar').style.width = Math.round(loaded / total * 100) + '%'; };
       manager.onLoad = finish;
-      let started = false; manager.onStart = () => { started = true; };
-      currentRoom = r;
-      room = buildRoom(r, manager);
-      scene = room.scene;
-      buildStops();
-      // start just inside the entrance, so the first move is a walk
-      cam.pos.set(0, 1.68, 5.6); cam.yaw = 0; cam.pitch = 0.02; stopIndex = 0; tween = null; closer = false;
-      if (opts.atEnd) { const t = stops[stops.length - 1].get(), yp = yawPitch(t.pos, t.look); cam.pos.copy(t.pos).add(new THREE.Vector3(0, 0, 2)); cam.yaw = yp.yaw; cam.pitch = yp.pitch; }
-      resize();
-      // every painting may already be loaded from an earlier room: the manager then never fires
-      if (!started) setTimeout(finish, 60);
+      currentRoom = r; ready = false;
+      // The paintings start downloading and the helpers start painting (workshop.js) while the room is being built
+      manager.itemStart('room');
+      r.works.concat(r.centerpiece || []).forEach((id) => { const w = KFG.work(id); if (w) loadArt(w, manager); });
+      const build = () => {
+        room = buildRoom(r, manager);
+        scene = room.scene;
+        if (KFG.workshop) { manager.itemStart('surfaces'); KFG.workshop.ready(() => manager.itemEnd('surfaces')); }
+        setTimeout(() => { if (!ready && scene === room.scene) renderer.compile(scene, camera); }, 0);
+        buildStops();
+        // start just inside the entrance, so the first move is a walk
+        cam.pos.set(0, 1.68, 5.6); cam.yaw = 0; cam.pitch = 0.02; stopIndex = 0; tween = null; closer = false;
+        if (opts.atEnd) { const t = stops[stops.length - 1].get(), yp = yawPitch(t.pos, t.look); cam.pos.copy(t.pos).add(new THREE.Vector3(0, 0, 2)); cam.yaw = yp.yaw; cam.pitch = yp.pitch; }
+        resize();
+        manager.itemEnd('room');
+      };
+      const begin = () => { if (KFG.workshop) KFG.workshop.open(r.id, build); else build(); };
+      // Notre-Dame's gargoyle comes ready carved
+      if (r.works.includes('notre-dame-de-paris')) { let gone = false; const go = () => { if (!gone) { gone = true; begin(); } }; KFG.gothicReady().then(go); setTimeout(go, 6000); } else begin();
       setTimeout(finish, 20000);
     }, tc.classList.contains('out') ? 700 : 0);
   }
@@ -399,7 +407,7 @@
   let last = performance.now(), clock = 0, stepPhase = 0;
   function frame(now) {
     requestAnimationFrame(frame);
-    if (!scene || document.hidden || KFG.fullView.isOpen) { last = now; return; }
+    if (!scene || !ready || document.hidden || KFG.fullView.isOpen) { last = now; return; }
     const dt = Math.min(0.25, (now - last) / 1000);   // slow devices still finish each walk on time
     last = now; clock += dt; tuneQuality(dt);
     if (tween) {
