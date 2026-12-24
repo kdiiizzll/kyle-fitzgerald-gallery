@@ -136,6 +136,8 @@ body:not(.header-over):not(.header-dark) .sound-btn[aria-pressed="true"] { color
 .frame--black { background: linear-gradient(135deg, #0d0c0b, #2c2824 40%, #121110 60%, #34302a); }
 .frame--black::before { content: ''; position: absolute; inset: calc(var(--fw) - 5px); border: 2px solid #b8924c; pointer-events: none; z-index: 1; }
 .frame--silver { background: linear-gradient(135deg, #6f6c66, #d8d4cb 25%, #8f8b83 48%, #ece8de 66%, #77736c 86%, #b9b4aa); }
+.frame--gothic { background: linear-gradient(135deg, #2b2722, #6b6255 26%, #3f3931 50%, #756b5c 72%, #2a2621); }
+.frame--gothic::before { content: ''; position: absolute; inset: calc(var(--fw) - 5px); border: 2px solid #a98242; pointer-events: none; z-index: 1; }
 
 /* ---------- Artwork cards ---------- */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: clamp(28px, 4vw, 56px) clamp(20px, 3vw, 44px); }

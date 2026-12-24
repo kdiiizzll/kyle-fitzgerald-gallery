@@ -456,25 +456,30 @@ KFG.makeRoomBuilder = function (ctx) {
       const { w, h } = sizeFor(work, big), k = big ? 1.3 : 1, grp = new THREE.Group(); grp.position.copy(pos); grp.rotation.y = rotY;
       const cm = new THREE.Mesh(geo(new THREE.PlaneGeometry(w, h)), mat({ map: loadArt(work, manager), roughness: 0.55, metalness: 0, envMapIntensity: 0.45 }));
       cm.position.z = 0.03; cm.userData.work = work; cm.receiveShadow = true; grp.add(cm);
-      const style = work.frame || 'gilt', carved = style === 'gilt' || style === 'silver', f = giltSurface(style);
+      const style = work.frame || 'gilt', carved = style === 'gilt' || style === 'silver', gothic = style === 'gothic' && KFG.gothicFrame ? KFG.gothicFrame(tools, grp, work, w, h, aged || wallSurface(r.id, look)) : null;
+      if (!gothic) {
+      const f = giltSurface(style === 'gothic' ? 'black' : style);
       const fr = new THREE.Mesh(rectangle(FRAME_P.map((p) => [p[0] * k, p[1] * k]), w, h, 1 / (0.62 * k)), mat(Object.assign(maps(f, 1, 1), { roughness: 1, metalness: carved ? 0.92 : style === 'walnut' ? 0.12 : 0.25, envMapIntensity: carved ? 1.5 : 1.1 })));
       fr.castShadow = true; fr.receiveShadow = true; fr.userData.work = work; grp.add(fr);
-      const fw = 0.23 * k;
+      }
+      const fw = gothic ? gothic.fw : 0.23 * k;
       const pc = plate([{ text: work.title, font: 'italic 600 62px "Cormorant Garamond", Georgia, serif', y: work.version ? 62 : 80 }].concat(work.version ? [{ text: work.version.toUpperCase(), font: '500 24px Jost, sans-serif', y: 116, color: '#5a3f12' }] : []), 640, 160);
       const pl = new THREE.Mesh(geo(new THREE.BoxGeometry(0.68, 0.17, 0.012)), mat({ map: tex(pc), metalness: 0.5, roughness: 0.42 }));
-      pl.position.set(0, -h / 2 - fw - 0.2, 0.012); pl.userData.work = work; pl.castShadow = true; grp.add(pl);
-      // Brass picture light on a slender arm
+      pl.position.set(0, gothic ? gothic.plate : -h / 2 - fw - 0.2, 0.012); pl.userData.work = work; pl.castShadow = true; grp.add(pl);
+      // Brass picture light on a slender arm (the Gothic gable takes its place)
+      if (!gothic) {
       const ph = h / 2 + fw, bw = Math.min(1.1, w * 0.4);
       const tube = new THREE.Mesh(geo(new THREE.CylinderGeometry(0.03, 0.03, bw, 16)), gild); tube.rotation.z = Math.PI / 2; tube.position.set(0, ph + 0.13, 0.36); grp.add(tube);
       const glow = new THREE.Mesh(geo(new THREE.BoxGeometry(bw * 0.92, 0.012, 0.035)), keep(new THREE.MeshBasicMaterial({ color: 0xffe9bf, toneMapped: false }))); glow.position.set(0, ph + 0.102, 0.352); grp.add(glow);
       const armC = new THREE.QuadraticBezierCurve3(new V3(0, ph - 0.03, 0.05), new V3(0, ph + 0.24, 0.12), new V3(0, ph + 0.13, 0.36)); grp.add(new THREE.Mesh(geo(new THREE.TubeGeometry(armC, 14, 0.011, 8)), gild));
+      }
       s.add(grp);
       const normal = new V3(0, 0, 1).applyAxisAngle(new V3(0, 1, 0), rotY);
       const spot = new THREE.SpotLight(0xffe3bd, big === 'grand' ? 2.7 : (big ? 1.75 : 1.5) * (royal ? 1.3 : 1), 18, big === 'grand' ? 0.86 : big ? 0.62 : 0.66, 1, 1);
       spot.position.copy(pos).addScaledVector(normal, big ? 3.9 : 3.0); spot.position.y = H - 0.35; spot.target.position.copy(pos); spot.target.position.y -= 0.2;
       spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.camera.near = 1; spot.shadow.camera.far = 14; spot.shadow.bias = -0.0006; spot.shadow.normalBias = 0.02; spot.shadow.radius = 5;
       s.add(spot, spot.target); spot.userData.base = spot.intensity; info.spots.push(spot);
-      info.art.push({ work, group: grp, mesh: cm, w: w + fw * 2, h: h + fw * 2, pos: pos.clone(), normal, spot, big });
+      info.art.push({ work, group: grp, mesh: cm, w: w + fw * 2, h: h + (gothic ? 1.8 : fw * 2), pos: pos.clone(), normal, spot, big });
     }
     const artY = (work, big) => Math.max(DADO + 0.62 + sizeFor(work, big).h / 2 + (big ? 0.12 : 0) + (royal ? (big ? 0.1 : 0.2) : 0), 2.6);
     r.works.forEach((id, i) => {
@@ -521,6 +526,6 @@ KFG.makeRoomBuilder = function (ctx) {
     return info;
   }
   // The Rotunda (rotunda-room.js) shares these materials and mouldings.
-  const tools = { mat, geo, canvas, surface, tex, maps, curve, sweep, straight, rectangle, noise, fbm, smooth, hash, marbleSurface, wallSurface, blobTex, pmrem, FRAME_P };
+  const tools = { mat, geo, keep, canvas, surface, tex, maps, curve, sweep, straight, rectangle, noise, fbm, smooth, hash, marbleSurface, wallSurface, blobTex, pmrem, FRAME_P };
   return { buildRoom, layout, sizeFor, reflect, tools };
 };

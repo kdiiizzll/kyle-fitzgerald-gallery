@@ -45,15 +45,19 @@ KFG.rooms = [
     intro: 'The last things, painted twice each: the binding of the adversary and every knee bowed.',
     works: ['final-judgement-portrait', 'every-knee-shall-bow-portrait', 'final-judgement-landscape', 'every-knee-shall-bow-landscape'], centerpiece: null, cover: 'final-judgement-landscape' },
   { id: 'salon', name: 'The Paris Salon', short: 'Salon',
-    intro: 'Paris after dark: the Eiffel Tower in gold, and a love story told on a bridge of locks.',
-    works: ['le-cadenas-de-lamour'], centerpiece: 'la-dame-de-fer', cover: 'la-dame-de-fer' }
+    intro: 'Paris after dark: the Eiffel Tower in gold, Notre-Dame by lamplight, and a love story told on a bridge of locks.',
+    works: ['le-cadenas-de-lamour', 'notre-dame-de-paris'], centerpiece: 'la-dame-de-fer', cover: 'la-dame-de-fer' }
 ];
 
 /* Paintings. w/h are the image's pixel size (used for proportions).
    `year` is a SAMPLE value: confirm each one. */
 KFG.works = [
+  { id: 'notre-dame-de-paris', title: 'Notre-Dame de Paris', file: 'notre-dame-de-paris.jpg', w: 1216, h: 1616,
+    year: 2026, room: 'salon', theme: 'Paris', frame: 'gothic', newest: true, featured: true,
+    scripture: null,
+    description: 'The great west front of Notre-Dame at night, its towers and rose window warm against a dark sky. Gold light spills from the three carved doorways and runs in long reflections across the empty square.' },
   { id: 'la-dame-de-fer', title: 'La Dame de Fer', file: 'la-dame-de-fer.jpg', w: 1538, h: 2048,
-    year: 2026, room: 'salon', theme: 'Romance', frame: 'black', newest: true, featured: true,
+    year: 2026, room: 'salon', theme: 'Romance', frame: 'black', featured: true,
     scripture: null,
     description: 'The Iron Lady, as Paris calls the Eiffel Tower, blazing gold against a heavy night sky. A single blue beam sweeps from the summit through the clouds, while far below the crowds and lamplight stream toward the great arch.' },
   { id: 'josephs-first-message', title: "Joseph's First Message", file: 'josephs-first-message.jpg', w: 1792, h: 1008,
