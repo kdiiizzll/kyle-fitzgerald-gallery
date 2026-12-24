@@ -156,7 +156,7 @@ KFG.makeKit = function (scene, renderer) {
   const flicker = () => { pace(); if (still) return; const t = performance.now() / 1000; candles.forEach(({ f, h, p, o }) => { const k = Math.sin(t * 7 + p) * 0.06 + Math.sin(t * 12.7 + p * 2) * 0.04; if (f) f.scale.set(1 - k * 0.5, 1 + k, 1 - k * 0.5); h.material.opacity = o + k; }); };
   const soft = (size, stops, x, y, z) => { const [c, g] = canvas(512, 512), r = g.createRadialGradient(256, 256, 0, 256, 256, 256); stops.forEach(([p, a]) => r.addColorStop(p, 'rgba(8,5,3,' + a + ')')); g.fillStyle = r; g.fillRect(0, 0, 512, 512); const q = add(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }), x || 0, y || 0.006, z || 0); q.rotation.x = -Math.PI / 2; return q; };
 
-  /* ---------- Frames: fourteen different mouldings ---------- */
+  /* ---------- Frames: fifteen different mouldings ---------- */
   const FR = [
     { tone: [34, 30, 27], pat: 'plain', line: 1, k: 0.86 },          // La Dame de Fer: ebony with gold lines
     { tone: [224, 182, 104], pat: 'acanthus', metal: 1, k: 0.9 },    // Joseph's First Message: carved gold leaf
@@ -171,7 +171,8 @@ KFG.makeKit = function (scene, renderer) {
     { tone: [236, 190, 96], pat: 'scallop', metal: 1, k: 0.9 },       // Grand Entrance: bright carved gold
     { tone: [92, 62, 38], pat: 'wood', line: 1, k: 0.95 },           // The Royal Hall showpiece: old weathered oak
     { tone: [150, 122, 78], pat: 'lancet', metal: 1, k: 0.9 },        // Notre-Dame de Paris: dark old gold, a row of pointed arches
-    { tone: [204, 156, 80], pat: 'vine', metal: 1, velvet: 1, k: 0.95 }   // La Sainte Couronne: worn gold vine and a band of crimson
+    { tone: [204, 156, 80], pat: 'vine', metal: 1, velvet: 1, k: 0.95 },  // La Sainte Couronne: worn gold vine and a band of crimson
+    { tone: [210, 164, 92], pat: 'vine', metal: 1, ground: [150, 78, 74], k: 0.95 }   // Good Shepherd: a gold flowering vine on old dusty rose
   ];
   function relief(pat, x, v) {                                     // carving height on the main curve, x along the rail 0..512
     const c = (v - 0.42) / 0.44; if (c <= 0 || c >= 1) return 0;
@@ -194,6 +195,7 @@ KFG.makeKit = function (scene, renderer) {
       const ex = smooth(0.85, 1, x / 512), wr = fbm(x / 60 + i * 7, y / 40, 4) * (1 - ex) + fbm((x - 512) / 60 + i * 7, y / 40, 4) * ex, h = relief(st.pat, x, v) + bead, line = st.line && v > 0.04 && v < 0.2, side = smooth(0.77, 0.86, v);
       let [r, g, b] = line ? [212, 168, 92] : st.tone; if (!st.metal && !line && st.pat !== 'plain') { const gr = noise(x / 64 + i, y / 3.2) - 0.5; r *= 1 + gr * 0.5; g *= 1 + gr * 0.5; b *= 1 + gr * 0.45; }
       const cloth = st.velvet ? smooth(0.25, 0.27, v) * smooth(0.42, 0.4, v) : 0; r += (64 - r) * cloth; g += (9 - g) * cloth; b += (14 - b) * cloth;
+      if (st.ground) { const q = smooth(0.9, 0.3, h) * smooth(0.25, 0.28, v) * (1 - smooth(0.56, 0.62, wr)); r += (st.ground[0] - r) * q; g += (st.ground[1] - g) * q; b += (st.ground[2] - b) * q; }   // old paint left between the carving
       const k = (1 - side * 0.68) * (1 - Math.max(0, (st.metal ? smooth(0.9, 0, h) * 0.36 : 0.04) + (wr - 0.45) * 0.4));
       c[0] = r * k; c[1] = g * k; c[2] = b * k; c[3] = h + noise(x / 2.3, y / 2.1) * 0.05; c[4] = (st.metal ? 0.36 : line ? 0.34 : i === 11 ? 0.62 : 0.3) + (wr - 0.45) * 0.36 + side * 0.4;
     });

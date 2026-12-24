@@ -39,8 +39,8 @@ KFG.rooms = [
     intro: 'The Word, carved in old marble, and one great painting beyond it.',
     works: [], centerpiece: 'josephs-first-message', cover: 'josephs-first-message' },
   { id: 'gospel', name: 'The Gospel Gallery', short: 'Gospel',
-    intro: 'Scenes from the life and ministry of Christ: the mountain, the storm, the road into Jerusalem.',
-    works: ['the-sermon-on-the-mount', 'the-savior', 'grand-entrance'], centerpiece: 'peace-be-still', carved: 'PEACE, BE STILL', cover: 'peace-be-still' },
+    intro: 'Scenes from the life and ministry of Christ: the mountain, the storm, the shepherd with his flock, the road into Jerusalem.',
+    works: ['the-sermon-on-the-mount', 'the-savior', 'grand-entrance', 'good-shepherd'], centerpiece: 'peace-be-still', carved: 'PEACE, BE STILL', cover: 'peace-be-still' },
   { id: 'judgement', name: 'The Hall of Judgement', short: 'Judgement',
     intro: 'The last things, painted twice each: the binding of the adversary and every knee bowed.',
     works: ['final-judgement-portrait', 'every-knee-shall-bow-portrait', 'final-judgement-landscape', 'every-knee-shall-bow-landscape'], centerpiece: null, cover: 'final-judgement-landscape' },
@@ -54,8 +54,12 @@ KFG.rooms = [
    `hallFrame` is a grander frame worn only in the halls.
    `light` softens the room's lamp on a painting so it keeps its true depth. */
 KFG.works = [
+  { id: 'good-shepherd', title: 'Good Shepherd', file: 'good-shepherd.jpg', w: 1152, h: 1728,
+    year: 2026, room: 'gospel', theme: 'Gospel', frame: 'meadow', light: 0.8, newest: true, featured: true,
+    scripture: { ref: 'John 10:11', text: 'I am the good shepherd: the good shepherd giveth his life for the sheep.' },
+    description: 'Christ walks through a meadow in flower with a lamb held close against his chest, and the flock follows at his heels. Low golden light pours over the hills, catching his robe, the olive trees and the wool of every sheep.' },
   { id: 'la-sainte-couronne', title: 'La Sainte Couronne', file: 'la-sainte-couronne.jpg', w: 1152, h: 1728,
-    year: 2026, room: 'salon', theme: 'Paris', frame: 'shrine', light: 0.68, newest: true, featured: true,
+    year: 2026, room: 'salon', theme: 'Paris', frame: 'shrine', light: 0.68, featured: true,
     scripture: { ref: 'John 19:2', text: 'And the soldiers platted a crown of thorns, and put it on his head.' },
     description: 'Gold glows out of the dark. Beneath a rim of jewelled fleurs-de-lis, the apostles stand guard around a heart of deep crimson, and below them crowned figures keep watch, one holding the cross, the other the crown of thorns. King Louis IX brought the Holy Crown to Paris in 1239, and this shrine was later made in its honour: all the splendour of kings, gathered around a crown of suffering.' },
   { id: 'notre-dame-de-paris', title: 'Notre-Dame de Paris', file: 'notre-dame-de-paris.jpg', w: 1216, h: 1616,

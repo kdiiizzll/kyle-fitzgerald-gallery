@@ -141,12 +141,14 @@
     nextBtn.setAttribute('aria-label', atEnd ? (nextRoom ? 'Go to ' + nextRoom.name : 'Visit the Rotunda') : 'Next: ' + stops[stopIndex + 1].label);
     const dots = $('dots');
     dots.innerHTML = stops.map((s, i) => '<li><button type="button" data-i="' + i + '" aria-label="' + KFG.esc(s.label) + '"' + (i === stopIndex ? ' aria-current="step"' : '') + '></button></li>').join('');
+    $('fullview').hidden = !(st && st.kind === 'art');
     if (st && st.kind === 'art') showPanel(st.art.work); else hidePanel();
     const params = new URLSearchParams({ room: currentRoom.id });
     if (st && st.kind === 'art') params.set('work', st.art.work.id);
     history.replaceState(null, '', '?' + params.toString());
     document.title = (st && st.kind === 'art' ? KFG.fullTitle(st.art.work) + ' · ' : '') + currentRoom.name + ' · ' + KFG.config.siteName;
   }
+  $('fullview').addEventListener('click', () => { const st = stops[stopIndex]; if (st && st.kind === 'art') KFG.fullView.open(st.art.work); });
   $('dots').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) goToStop(+b.dataset.i); });
 
   let panelDismissed = false;
@@ -397,7 +399,7 @@
   let last = performance.now(), clock = 0, stepPhase = 0;
   function frame(now) {
     requestAnimationFrame(frame);
-    if (!scene || document.hidden) { last = now; return; }
+    if (!scene || document.hidden || KFG.fullView.isOpen) { last = now; return; }
     const dt = Math.min(0.25, (now - last) / 1000);   // slow devices still finish each walk on time
     last = now; clock += dt; tuneQuality(dt);
     if (tween) {
