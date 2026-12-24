@@ -222,7 +222,8 @@ KFG.makeRoomBuilder = function (ctx) {
   /* ---------- Layout ---------- */
   function layout(r) {
     const center = !!r.centerpiece, pairs = Math.ceil(r.works.length / 2);
-    return { W: r.id === 'entrance' ? 13 : center ? 12 : 10, H: r.id !== 'entrance' && KFG.dressVersailles ? 8.2 : 7.4, L: center && !r.works.length ? 15 : 7 + pairs * 8 + 5, center };
+    const star = center && KFG.work(r.centerpiece), wide = !!star && star.w > star.h && r.works.length > 0;   // a broad star needs a broader wall, and a nearer one
+    return { wide, W: r.id === 'entrance' || wide ? 13 : center ? 12 : 10, H: r.id !== 'entrance' && KFG.dressVersailles ? 8.2 : 7.4, L: center && !r.works.length ? 15 : 7 + pairs * 8 + (wide ? -2 : 5), center };
   }
   function sizeFor(work, big) {
     const ratio = work.w / work.h, area = big === 'grand' ? 20.5 : big ? 10.5 : 5.6, maxH = big ? 3.7 : 3.3;
@@ -320,7 +321,7 @@ KFG.makeRoomBuilder = function (ctx) {
 
   /* ---------- The room ---------- */
   function buildRoom(r, manager) {
-    const look = LOOKS[r.id] || LOOKS.entrance, { W, H, L, center } = layout(r);
+    const look = LOOKS[r.id] || LOOKS.entrance, { W, H, L, center, wide } = layout(r);
     const grand = !!look.grand && !!KFG.dressEntrance, royal = !grand && KFG.dressVersailles && KFG.ROYAL[r.id];   // royal rooms are finished in versailles-hall.js
     const s = new THREE.Scene(); s.background = new THREE.Color(look.fog); s.fog = new THREE.Fog(look.fog, 26, 95);
     const info = { scene: s, W, H, L, art: [], doors: [], spots: [], hemi: null, underfoot: [] };
@@ -456,7 +457,7 @@ KFG.makeRoomBuilder = function (ctx) {
       const { w, h } = sizeFor(work, big), k = big ? 1.3 : 1, grp = new THREE.Group(); grp.position.copy(pos); grp.rotation.y = rotY;
       const cm = new THREE.Mesh(geo(new THREE.PlaneGeometry(w, h)), mat({ map: loadArt(work, manager), roughness: 0.55, metalness: 0, envMapIntensity: 0.45 }));
       if (work.light) cm.material.color.setScalar(work.light); cm.position.z = 0.03; cm.userData.work = work; cm.receiveShadow = true; grp.add(cm);
-      const style = work.frame || 'gilt', carved = style === 'gilt' || style === 'silver', build = { gothic: KFG.gothicFrame, shrine: KFG.shrineFrame }[style], special = build ? build(tools, grp, work, w, h, aged || wallSurface(r.id, look)) : null;   // frames with a file of their own
+      const style = work.hallFrame || work.frame || 'gilt', carved = style === 'gilt' || style === 'silver', build = { gothic: KFG.gothicFrame, shrine: KFG.shrineFrame, sea: KFG.seaFrame }[style], special = build ? build(tools, grp, work, w, h, aged || wallSurface(r.id, look)) : null;   // frames with a file of their own
       if (!special) {
       const f = giltSurface(style === 'gothic' ? 'black' : style === 'shrine' ? 'gilt' : style);
       const fr = new THREE.Mesh(rectangle(FRAME_P.map((p) => [p[0] * k, p[1] * k]), w, h, 1 / (0.62 * k)), mat(Object.assign(maps(f, 1, 1), { roughness: 1, metalness: carved ? 0.92 : style === 'walnut' ? 0.12 : 0.25, envMapIntensity: carved ? 1.5 : 1.1 })));
@@ -475,10 +476,10 @@ KFG.makeRoomBuilder = function (ctx) {
       }
       s.add(grp);
       const normal = new V3(0, 0, 1).applyAxisAngle(new V3(0, 1, 0), rotY);
-      const spot = new THREE.SpotLight(0xffe3bd, big === 'grand' ? 2.7 : (big ? 1.75 : 1.5) * (royal ? 1.3 : 1), 18, big === 'grand' ? 0.86 : big ? 0.62 : 0.66, 1, 1);
-      spot.position.copy(pos).addScaledVector(normal, big ? 3.9 : 3.0); spot.position.y = H - 0.35; spot.target.position.copy(pos); spot.target.position.y -= 0.2;
+      const spot = new THREE.SpotLight(0xffe3bd, big === 'grand' ? 2.7 : (big ? (wide ? 3.1 : 1.75) : wide ? 0.8 : 1.5) * (royal ? 1.3 : 1), 18, big === 'grand' ? 0.86 : big ? (wide ? 0.5 : 0.62) : 0.66, 1, 1);
+      spot.position.copy(pos).addScaledVector(normal, big ? (wide ? 6 : 3.9) : 3.0); spot.position.y = H - 0.35; spot.target.position.copy(pos); spot.target.position.y -= big && wide ? 0.35 : 0.2;
       spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.camera.near = 1; spot.shadow.camera.far = 14; spot.shadow.bias = -0.0006; spot.shadow.normalBias = 0.02; spot.shadow.radius = 5;
-      s.add(spot, spot.target); spot.userData.base = spot.intensity; info.spots.push(spot);
+      s.add(spot, spot.target); spot.userData.base = spot.intensity; spot.userData.near = big && wide ? 1 : 1.25; info.spots.push(spot);
       info.art.push({ work, group: grp, mesh: cm, w: w + fw * 2, h: h + (special ? special.rise : fw * 2), pos: pos.clone(), normal, spot, big });
     }
     const artY = (work, big) => Math.max(DADO + 0.62 + sizeFor(work, big).h / 2 + (big ? 0.12 : 0) + (royal ? (big ? 0.1 : 0.2) : 0), 2.6);
@@ -487,24 +488,26 @@ KFG.makeRoomBuilder = function (ctx) {
       hang(work, new V3(k * (W / 2 - 0.02), artY(work), -7 - Math.floor(i / 2) * 8), -k * Math.PI / 2, false);
     });
     if (center) { const w = KFG.work(r.centerpiece); if (w) hang(w, new V3(0, artY(w, grand ? 'grand' : true) + (grand ? 0.3 : 0), -L + 0.02), 0, grand ? 'grand' : true); }
+    if (r.carved && KFG.carvedStone) KFG.carvedStone(tools, s, r.carved, aged || wallSurface(r.id, look), 0, H - 2.98, -L + 0.02);
 
     // Velvet benches with turned legs
     const velvet = mat({ color: look.velvet, roughness: 0.92, envMapIntensity: 0.7 }), blob = blobTex(), dark = mat({ color: 0x2c1a0f, roughness: 0.4, envMapIntensity: 1 });
     const legG = geo(new THREE.LatheGeometry([[0.018, 0], [0.024, 0.02], [0.018, 0.05], [0.03, 0.16], [0.038, 0.24], [0.022, 0.27], [0.036, 0.29], [0.036, 0.36]].map((p) => new THREE.Vector2(p[0], p[1])), 16));
     const cushion = (() => { const sh = new THREE.Shape(), a = 1.08, b = 0.27; sh.moveTo(-a, -b); sh.lineTo(a, -b); sh.lineTo(a, b); sh.lineTo(-a, b); sh.lineTo(-a, -b); const g = new THREE.ExtrudeGeometry(sh, { depth: 0.07, bevelEnabled: true, bevelThickness: 0.055, bevelSize: 0.05, bevelSegments: 8 }); g.rotateX(-Math.PI / 2); return geo(g); })();
     const contact = (x, z, w, d, o) => { const m = add(geo(new THREE.PlaneGeometry(w, d)), veil(blob, o), x, 0.006, z, 0, false); m.rotation.x = -Math.PI / 2; info.underfoot.push(m); };
-    const bench = (z) => {
+    const bench = (z, x) => {
       const b = new THREE.Group(), put = (g, m, x, y, zz) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, zz); o.castShadow = o.receiveShadow = true; b.add(o); };
       put(cushion, velvet, 0, 0.475, 0); put(geo(new THREE.BoxGeometry(2.24, 0.075, 0.62)), dark, 0, 0.385, 0); put(geo(new THREE.BoxGeometry(2.26, 0.014, 0.64)), gild, 0, 0.425, 0);
       [-1.04, 0, 1.04].forEach((x) => [-0.25, 0.25].forEach((q) => put(legG, dark, x, 0, q)));
-      b.position.set(0, 0, z); b.rotation.y = Math.PI / 2; s.add(b); contact(0, z, 1.5, 3.1, 0.8);
+      b.position.set(x || 0, 0, z); b.rotation.y = Math.PI / 2; s.add(b); contact(x || 0, z, 1.5, 3.1, 0.8);
     };
-    for (let p = 0; p < Math.ceil(r.works.length / 2); p++) bench(-7 - p * 8);
+    if (wide) [-1.5, 1.5].forEach((x) => bench(-11, x));             // an aisle toward the star, clear of every place a visitor stands
+    else for (let p = 0; p < Math.ceil(r.works.length / 2); p++) bench(-7 - p * 8);
     if (center && !r.works.length && !grand) bench(-L / 2 + 0.5);
     if (grand) KFG.dressEntrance({ scene: s, renderer, info, W, L, yC, zB: (info.zWord = -1.2), aged, silk: wallSurface('judgement', LOOKS.judgement), doors });
-    if (royal) info.royal = KFG.dressVersailles(Object.assign({ scene: s, renderer, info, id: r.id, W, H, L, len, zF, zMid, yC, COVE, DADO, look: royal, aged, giltSurface, doors, center, works: r.works }));
+    if (royal) info.royal = KFG.dressVersailles(Object.assign({ scene: s, renderer, info, id: r.id, W, H, L, len, zF, zMid, yC, COVE, DADO, look: royal, aged, giltSurface, doors, center, wide, works: r.works }));
     if (center && !grand) {
-      const zR = -L + 1.9, px = [-2.3, 0, 2.3], rope = mat({ color: 0x6d1420, roughness: 0.85 });
+      const zR = -L + 1.9, px = wide ? [-2.7, 0, 2.7] : [-2.3, 0, 2.3], rope = mat({ color: 0x6d1420, roughness: 0.85 });
       const post = geo(new THREE.LatheGeometry([[0, 0], [0.17, 0], [0.17, 0.018], [0.13, 0.035], [0.05, 0.05], [0.022, 0.08], [0.02, 0.84], [0.034, 0.86], [0.034, 0.9], [0.02, 0.915], [0.038, 0.94], [0.044, 0.965], [0.03, 0.995], [0, 1.005]].map((p) => new THREE.Vector2(p[0], p[1])), 28));
       px.forEach((x) => { const o = add(post, gild, x, 0, zR); o.castShadow = true; contact(x, zR, 0.6, 0.6, 0.7); });
       for (let i = 0; i < 2; i++) { const pts = []; for (let j = 0; j <= 16; j++) { const t = j / 16; pts.push(new V3(px[i] + (px[i + 1] - px[i]) * t, 0.88 - 0.3 * 4 * t * (1 - t), zR)); } const o = add(geo(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.024, 10)), rope); o.castShadow = true; }

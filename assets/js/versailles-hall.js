@@ -60,7 +60,7 @@ KFG.royalFloor = function (kind, T) {
 };
 
 KFG.dressVersailles = function (o) {
-  const { scene, renderer, info, W, H, L, len, zF, zMid, yC, COVE, DADO, look, aged, doors, center, works } = o;
+  const { scene, renderer, info, W, H, L, len, zF, zMid, yC, COVE, DADO, look, aged, doors, center, wide, works } = o, PX = wide ? 3.35 : 2.8, BAY = wide ? 5.6 : 4.5;
   const K = KFG.makeKit(scene, renderer), { T, V3, TAU, gilt, stoneTrim: stone, lat, leaf, halo } = K;
   const { mat, canvas, tex, maps, curve, straight, rectangle, noise, fbm, smooth, FRAME_P } = T, cache = KFG.surfaces;
 
@@ -167,10 +167,10 @@ KFG.dressVersailles = function (o) {
 
   /* ---------- End walls ---------- */
   [[0, -L, true], [Math.PI, zF, false]].forEach(([ry, z, far]) => {
-    const put = wall(ry, 0, z), X = center ? [-2.8, 2.8] : [-W / 2 + 0.44, -1.98, 1.98, W / 2 - 0.44]; crown(put, W, 0); X.forEach((x) => pilaster(put, x));
-    if (far && center) { dado(put, -W / 2 + 2.5, W / 2 - 2.5); dado(put, -W / 2, -W / 2 + 0.4); dado(put, W / 2 - 0.4, W / 2); inlay(put, -2.4, 2.4); silkBay(put, 0, 4.5); }
+    const put = wall(ry, 0, z), X = center ? [-PX, PX] : [-W / 2 + 0.44, -1.98, 1.98, W / 2 - 0.44]; crown(put, W, 0); X.forEach((x) => pilaster(put, x));
+    if (far && center) { dado(put, -W / 2 + 2.5, W / 2 - 2.5); dado(put, -W / 2, -W / 2 + 0.4); dado(put, W / 2 - 0.4, W / 2); inlay(put, 0.4 - PX, PX - 0.4); silkBay(put, 0, BAY); }
     else if (far) [-1, 1].forEach((s) => { const a = Math.min(s * 1.5, s * W / 2), b = Math.max(s * 1.5, s * W / 2); dado(put, a, b); inlay(put, Math.min(s * 2.38, s * (W / 2 - 0.84)), Math.max(s * 2.38, s * (W / 2 - 0.84))); silkBay(put, s * (W / 2 + 1.54) / 2, W / 2 - 3.5); });
-    else { dado(put, -W / 2, W / 2); if (center) { silkBay(put, 0, 4.5); [-1, 1].forEach((s) => silkBay(put, s * 4.55, 2.2)); } else { silkBay(put, 0, 2.8); [-1, 1].forEach((s) => silkBay(put, s * (W / 2 + 1.54) / 2, W / 2 - 3.5)); } }
+    else { dado(put, -W / 2, W / 2); if (center) { silkBay(put, 0, BAY); [-1, 1].forEach((s) => silkBay(put, s * (W / 2 + PX + 0.3) / 2, W / 2 - PX - 1)); } else { silkBay(put, 0, 2.8); [-1, 1].forEach((s) => silkBay(put, s * (W / 2 + 1.54) / 2, W / 2 - 3.5)); } }
   });
   doors.forEach((d) => K.door(d, L));
 

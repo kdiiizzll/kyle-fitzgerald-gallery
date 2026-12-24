@@ -33,14 +33,14 @@ KFG.formats = [
 KFG.sizes = [12, 24, 36];
 
 /* The halls you walk through, in order. `works` hang along the side walls;
-   `centerpiece` hangs alone on the far wall. */
+   `centerpiece` hangs alone on the far wall; `carved` is cut in stone above it. */
 KFG.rooms = [
   { id: 'entrance', name: 'The Entrance Hall', short: 'Entrance',
     intro: 'The Word, carved in old marble, and one great painting beyond it.',
     works: [], centerpiece: 'josephs-first-message', cover: 'josephs-first-message' },
   { id: 'gospel', name: 'The Gospel Gallery', short: 'Gospel',
     intro: 'Scenes from the life and ministry of Christ: the mountain, the storm, the road into Jerusalem.',
-    works: ['the-sermon-on-the-mount', 'peace-be-still', 'the-savior', 'grand-entrance'], centerpiece: null, cover: 'peace-be-still' },
+    works: ['the-sermon-on-the-mount', 'the-savior', 'grand-entrance'], centerpiece: 'peace-be-still', carved: 'PEACE, BE STILL', cover: 'peace-be-still' },
   { id: 'judgement', name: 'The Hall of Judgement', short: 'Judgement',
     intro: 'The last things, painted twice each: the binding of the adversary and every knee bowed.',
     works: ['final-judgement-portrait', 'every-knee-shall-bow-portrait', 'final-judgement-landscape', 'every-knee-shall-bow-landscape'], centerpiece: null, cover: 'final-judgement-landscape' },
@@ -51,6 +51,7 @@ KFG.rooms = [
 
 /* Paintings. w/h are the image's pixel size (used for proportions).
    `year` is a SAMPLE value: confirm each one.
+   `hallFrame` is a grander frame worn only in the halls.
    `light` softens the room's lamp on a painting so it keeps its true depth. */
 KFG.works = [
   { id: 'la-sainte-couronne', title: 'La Sainte Couronne', file: 'la-sainte-couronne.jpg', w: 1152, h: 1728,
@@ -70,7 +71,7 @@ KFG.works = [
     scripture: { ref: 'Matthew 1:20', text: 'Behold, the angel of the Lord appeared unto him in a dream, saying, Joseph, thou son of David, fear not.' },
     description: 'An angel in rose and white descends through an open colonnade to Joseph the carpenter, who sits among his tools in a plain brown coat. Beside him a court in silk and brocade carries on, unaware. Heaven passes over the palace and comes to the workman.' },
   { id: 'peace-be-still', title: 'Peace, Be Still', file: 'peace-be-still.jpg', w: 1792, h: 1008,
-    year: 2026, room: 'gospel', theme: 'Gospel', frame: 'walnut', featured: true,
+    year: 2026, room: 'gospel', theme: 'Gospel', frame: 'walnut', hallFrame: 'sea', featured: true,
     scripture: { ref: 'Mark 4:39', text: 'And he arose, and rebuked the wind, and said unto the sea, Peace, be still. And the wind ceased, and there was a great calm.' },
     description: 'Lightning splits a black sky as Christ comes across the storm toward the disciples in their boat. The light is all his; the sea is all chaos. The painting holds the moment just before the calm.' },
   { id: 'the-sermon-on-the-mount', title: 'The Sermon on the Mount', file: 'the-sermon-on-the-mount.jpg', w: 1728, h: 1152,

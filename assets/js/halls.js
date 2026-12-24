@@ -425,7 +425,7 @@
     room.hemi.intensity = room.hemi.userData.base * (1 + Math.sin(clock * 0.35) * 0.04) * (st && st.kind === 'art' ? 0.86 : 1);
     room.spots.forEach((s) => {
       const focused = st && st.art && st.art.spot === s, hov = hovered && room.art.find((a) => a.spot === s && a.work === hovered);
-      const target = s.userData.base * (focused ? 1.25 : hov ? 1.12 : 1);
+      const target = s.userData.base * (focused ? s.userData.near : hov ? 1.12 : 1);
       s.intensity += (target - s.intensity) * Math.min(1, dt * 3);
     });
     camera.updateMatrixWorld();
