@@ -35,7 +35,7 @@
   const artTex = {};
   function loadArt(work, manager) {
     if (artTex[work.id]) return artTex[work.id];
-    const t = new THREE.TextureLoader(manager).load(KFG.img(work));
+    const t = new THREE.TextureLoader(manager).load(KFG.img3D(work, renderer.capabilities.maxTextureSize));
     t.encoding = THREE.sRGBEncoding; t.anisotropy = maxAniso;
     return (artTex[work.id] = t);
   }
@@ -51,6 +51,7 @@
     if (scene) scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) { ['map', 'normalMap', 'roughnessMap', 'emissiveMap'].forEach((k) => { if (m[k] && !shared.has(m[k])) m[k].dispose(); }); m.dispose(); } });
     disposables.forEach((d) => { if (d && d.dispose) d.dispose(); });
     disposables = [];
+    shared.forEach((t) => t.dispose());   // frees graphics memory only; a painting uploads again if its room is revisited
     scene = null;
   }
 

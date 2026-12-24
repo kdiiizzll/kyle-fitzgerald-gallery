@@ -84,7 +84,7 @@
 
     $('#art').innerHTML =
       '<div class="viewer" id="viewer">' +
-        '<div class="viewer-stage"><span class="frame frame--' + w.frame + '"><div class="zoom-box" id="zoom"><img id="zimg" src="' + KFG.img(w) + '" alt="' + esc(title + ' by Kyle Fitzgerald') + '" width="' + w.w + '" height="' + w.h + '" draggable="false"></div></span></div>' +
+        '<div class="viewer-stage"><span class="frame frame--' + w.frame + '"><div class="zoom-box" id="zoom"><img id="zimg" src="' + KFG.imgHD(w) + '" alt="' + esc(title + ' by Kyle Fitzgerald') + '" width="' + w.w + '" height="' + w.h + '" draggable="false"></div></span></div>' +
         '<div class="viewer-tools" role="group" aria-label="Zoom">' +
           '<button type="button" id="zout" aria-label="Zoom out">−</button><output id="zlvl" aria-live="polite">100%</output><button type="button" id="zin" aria-label="Zoom in">+</button>' +
           '<button type="button" id="zreset">Fit</button><button type="button" id="zfs">Full screen</button>' +

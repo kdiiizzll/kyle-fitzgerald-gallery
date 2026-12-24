@@ -10,6 +10,11 @@
   KFG.money = (n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: C.currency, maximumFractionDigits: n % 1 ? 2 : 0 }).format(n);
   KFG.esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   KFG.img = (w) => 'images/' + w.file;
+  /* Sharper copies of the same paintings: images/md is 2560 px on the long edge, images/hd is 4096.
+     Small cards keep the light originals; the zoom viewer uses hd; the 3D halls use hd, or md on phones. */
+  KFG.imgHD = (w) => 'images/hd/' + w.file;
+  KFG.isPhone = () => matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 760;
+  KFG.img3D = (w, maxTexture) => 'images/' + (KFG.isPhone() || maxTexture < 4096 ? 'md/' : 'hd/') + w.file;
   KFG.frameHTML = (w, extra) => '<span class="frame frame--' + (w.frame || 'gilt') + '"' + (extra || '') + '><img src="' + KFG.img(w) + '" alt="' + KFG.esc(KFG.fullTitle(w) + ' by ' + C.artist) + '" width="' + w.w + '" height="' + w.h + '" loading="lazy" decoding="async"></span>';
 
   /* ---------- Cart (saved in this browser) ---------- */

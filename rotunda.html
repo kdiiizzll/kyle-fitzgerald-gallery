@@ -433,9 +433,12 @@ function graniteMaterial(renderer, repeat) {
 const lightbox = document.getElementById('lightbox');
 const lbImg = document.getElementById('lb-img');
 let lbReturnFocus = null;
+// Sharper copies of the same paintings live in images/md (2560 px) and images/hd (4096 px).
+function sharper(src, size) { return src.replace("images/", "images/" + size + "/"); }
+const isPhone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 760;
 function openArt(art) {
   lbReturnFocus = document.activeElement;
-  lbImg.src = (window.ART && window.ART[art.src]) || art.src;
+  lbImg.src = sharper(art.src, "hd");
   lbImg.alt = art.title + ' by Kyle Fitzgerald, full image';
   document.getElementById('lb-title').textContent = art.title;
   document.getElementById('lb-meta').textContent = art.meta || '';
@@ -930,7 +933,7 @@ function init_g() {
   // Camera framing for each painting: the usual view, stepping back only as far as a larger painting needs.
   let frames = [], camDist = null, camY = null;
   works.forEach((work, i) => {
-    loader.load(work.src, (tex) => {
+    loader.load(isPhone ? work.src : sharper(work.src, "md"), (tex) => {
       tex.encoding = THREE.sRGBEncoding;
       tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
       const { group } = canvasFor(work, tex, i);
@@ -1179,7 +1182,7 @@ function init_s() {
 
   const loader = new THREE.TextureLoader();
   function load(src) {
-    return new Promise((res, rej) => loader.load(src, (t) => {
+    return new Promise((res, rej) => loader.load(sharper(src, isPhone ? "md" : "hd"), (t) => {
       t.encoding = THREE.sRGBEncoding;
       t.anisotropy = renderer.capabilities.getMaxAnisotropy();
       res(t);
@@ -1375,7 +1378,7 @@ function init_f() {
 
   function load(name, done) {
     if (textures[name]) { done(); return; }
-    loader.load(versions[name].src, (t) => {
+    loader.load(isPhone ? versions[name].src : sharper(versions[name].src, "md"), (t) => {
       t.encoding = THREE.sRGBEncoding;
       t.anisotropy = renderer.capabilities.getMaxAnisotropy();
       textures[name] = t;
