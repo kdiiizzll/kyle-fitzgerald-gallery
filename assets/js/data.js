@@ -36,7 +36,7 @@ KFG.sizes = [12, 24, 36];
    `centerpiece` hangs alone on the far wall. */
 KFG.rooms = [
   { id: 'entrance', name: 'The Entrance Hall', short: 'Entrance',
-    intro: 'One painting hangs alone at the end of the hall, lit from above.',
+    intro: 'The Word, carved in old marble, and one great painting beyond it.',
     works: [], centerpiece: 'josephs-first-message', cover: 'josephs-first-message' },
   { id: 'gospel', name: 'The Gospel Gallery', short: 'Gospel',
     intro: 'Scenes from the life and ministry of Christ: the mountain, the storm, the road into Jerusalem.',

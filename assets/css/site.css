@@ -342,3 +342,10 @@ body.ready .reveal.d1 { transition-delay: 0.3s; } body.ready .reveal.d2 { transi
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
+
+@media (min-width: 1241px) and (max-width: 1500px) {
+  .site-header { gap: 16px; padding: 0 20px; }
+  .brand { flex: none; } .brand-name { font-size: 1.05rem; }
+  .nav { gap: 17px; } .nav a, .cart-link, .icon-btn { letter-spacing: 0.1em; font-size: 0.7rem; }
+  .icon-btn { padding: 9px 4px; }
+}

@@ -16,7 +16,7 @@ KFG.makeRoomBuilder = function (ctx) {
 
   /* wall: silk damask or pale stone; dado: panelling below the rail; floor kind; bench velvet */
   const LOOKS = {
-    entrance:  { wall: [205, 194, 174], stone: true, dado: 0xb9ac95, trim: 0xe4d9c3, floor: 'marble',  cab: [74, 66, 58],  velvet: 0x64191c, fog: 0x3a342b },
+    entrance:  { wall: [176, 156, 126], stone: true, dado: 0x75654f, trim: 0xa39277, floor: 'marble',  cab: [82, 40, 32],  velvet: 0x64191c, fog: 0x241a12, grand: true },
     gospel:    { wall: [62, 82, 68],    dado: 0x2b3a31, trim: 0xd3d2c4, floor: 'oak',     velvet: 0x7a5524, fog: 0x1b211c },
     judgement: { wall: [122, 34, 32],   dado: 0x43201b, trim: 0xd9c8a6, floor: 'marble',  cab: [104, 38, 32], velvet: 0x33231c, fog: 0x231412 },
     salon:     { wall: [74, 94, 114],   dado: 0x36444f, trim: 0xd2d6d2, floor: 'oak',     velvet: 0x74202f, fog: 0x1a1f25 }
@@ -222,10 +222,10 @@ KFG.makeRoomBuilder = function (ctx) {
   /* ---------- Layout ---------- */
   function layout(r) {
     const center = !!r.centerpiece, pairs = Math.ceil(r.works.length / 2);
-    return { W: center ? 12 : 10, H: 7.4, L: center && !r.works.length ? 15 : 7 + pairs * 8 + 5, center };
+    return { W: r.id === 'entrance' ? 13 : center ? 12 : 10, H: 7.4, L: center && !r.works.length ? 15 : 7 + pairs * 8 + 5, center };
   }
   function sizeFor(work, big) {
-    const ratio = work.w / work.h, area = big ? 10.5 : 5.6, maxH = big ? 3.7 : 3.3;
+    const ratio = work.w / work.h, area = big === 'grand' ? 20.5 : big ? 10.5 : 5.6, maxH = big ? 3.7 : 3.3;
     const h = Math.min(Math.sqrt(area / ratio), maxH);
     return { w: h * ratio, h };
   }
@@ -321,13 +321,20 @@ KFG.makeRoomBuilder = function (ctx) {
   /* ---------- The room ---------- */
   function buildRoom(r, manager) {
     const look = LOOKS[r.id] || LOOKS.entrance, { W, H, L, center } = layout(r);
+    const grand = !!look.grand && !!KFG.dressEntrance;
     const s = new THREE.Scene(); s.background = new THREE.Color(look.fog); s.fog = new THREE.Fog(look.fog, 26, 95);
     const info = { scene: s, W, H, L, art: [], doors: [], spots: [], hemi: null, underfoot: [] };
     const zF = 5, len = L + zF, zMid = zF - len / 2, DADO = 1.05, COVE = 0.95, yC = H - COVE, SKY = 1.75;
     const add = (g, m, x, y, z, ry, shadow) => { const o = new THREE.Mesh(g, m); o.position.set(x || 0, y || 0, z || 0); if (ry) o.rotation.y = ry; if (shadow !== false) o.receiveShadow = true; s.add(o); return o; };
 
     // Walls above the panelling
-    const ws = wallSurface(r.id, look), tw = look.stone ? 2.4 : 0.92, th = look.stone ? 2.4 : 1.38;
+    // Old stone, stained and softened by time, without the block pattern
+    const aged = grand && surface('agedStone', 768, 768, 1.4, (x, y, o) => {
+      const wr = (fn) => { const t = smooth(0.8, 1, x / 768), u = smooth(0.8, 1, y / 768), at = (q) => fn(x, q) * (1 - t) + fn(x - 768, q) * t; return at(y) * (1 - u) + at(y - 768) * u; };
+      const n = wr((a, b) => fbm(a / 120 + 20, b / 130 + 20, 5)), m = wr((a, b) => fbm(a / 34 + 60, b / 34 + 60, 3)), pit = noise(x / 2.3, y / 2.3), k = 0.74 + n * 0.42 + (m - 0.45) * 0.16 + (pit - 0.5) * 0.05;
+      o[0] = 150 * k; o[1] = 134 * k; o[2] = 112 * k; o[3] = n * 1.3 + m * 0.6 + (pit > 0.8 ? -0.4 : 0); o[4] = 0.82;
+    });
+    const ws = aged || wallSurface(r.id, look), tw = look.stone ? 2.4 : 0.92, th = look.stone ? 2.4 : 1.38;
     const wallMat = (w, h) => mat(Object.assign(maps(ws, w / tw, h / th), { roughness: 1, metalness: 0, normalScale: new THREE.Vector2(0.8, 0.8), envMapIntensity: 0.9 }));
     const sideMat = wallMat(len, yC + 0.2);
     [-1, 1].forEach((k) => add(geo(new THREE.PlaneGeometry(len, yC + 0.2)), sideMat, k * W / 2, (yC + 0.2) / 2, zMid, -k * Math.PI / 2));
@@ -363,7 +370,7 @@ KFG.makeRoomBuilder = function (ctx) {
     // Cornice, cove and ceiling
     const cornP = [[0.02, -0.34], [0.03, -0.3], ...curve([[0.03, -0.29], [0.06, -0.24], [0.1, -0.21], [0.11, -0.17]], 7), [0.17, -0.17], [0.17, -0.11], ...curve([[0.18, -0.1], [0.21, -0.07], [0.27, -0.03], [0.28, 0]], 7), [0.28, 0.03], [0, 0.04]];
     const coveP = []; for (let i = 0; i <= 18; i++) { const a = i / 18 * Math.PI / 2; coveP.push([COVE * (1 - Math.cos(a)), COVE * Math.sin(a)]); }
-    const cream = mat({ color: look.floor === 'oak' ? 0xd3e0e8 : 0xe8e2d6, roughness: 0.85, metalness: 0, envMapIntensity: 0.75 });
+    const cream = mat({ color: grand ? 0x9c8d76 : look.floor === 'oak' ? 0xd3e0e8 : 0xe8e2d6, roughness: 0.85, metalness: 0, envMapIntensity: 0.75 });
     const ends = [[-W / 2, zMid, Math.PI / 2, len], [W / 2, zMid, -Math.PI / 2, len]], both = ends.concat([[0, -L, 0, W], [0, zF, Math.PI, W]]);
     both.forEach(([x, z, ry, l]) => { add(straight(cornP, l), trim, x, yC, z, ry); const b = add(geo(new THREE.BoxGeometry(l, 0.028, 0.03)), gild, x, yC - 0.15, z, ry); b.translateZ(0.12); });
     ends.forEach(([x, z, ry, l]) => add(straight(coveP, l), cream, x, yC, z, ry));
@@ -388,7 +395,7 @@ KFG.makeRoomBuilder = function (ctx) {
     const idx = rooms.indexOf(r);
     doors.forEach((d) => {
       const target = d.dir > 0 ? rooms[idx + 1] : rooms[idx - 1], depth = 0.75, sp = d.h - d.w / 2;
-      const vista = add(geo(new THREE.PlaneGeometry(d.w + 1.2, d.h + 0.6)), keep(new THREE.MeshBasicMaterial({ map: tex(vistaCanvas(LOOKS[target ? target.id : 'entrance'] || LOOKS.entrance)), color: 0xd8d0c4, fog: false })), d.x, (d.h + 0.6) / 2 - 0.1, -L - depth - 0.9, 0, false); vista.userData.vista = true;
+      if (!grand) { const vista = add(geo(new THREE.PlaneGeometry(d.w + 1.2, d.h + 0.6)), keep(new THREE.MeshBasicMaterial({ map: tex(vistaCanvas(LOOKS[target ? target.id : 'entrance'] || LOOKS.entrance)), color: 0xd8d0c4, fog: false })), d.x, (d.h + 0.6) / 2 - 0.1, -L - depth - 0.9, 0, false); vista.userData.vista = true; }
       const revealP = [], N = 24; revealP.push([-d.w / 2, 0]); for (let i = 0; i <= N; i++) { const a = Math.PI - i / N * Math.PI; revealP.push([Math.cos(a) * d.w / 2, sp + Math.sin(a) * d.w / 2]); } revealP.push([d.w / 2, 0]);
       const rg = sweep(revealP, [{ at: (p) => [new V3(p[0], p[1], 0), new V3(p[0], p[1], -depth)], n: (v) => new V3(-v[0], -v[1], 0), u: (p) => p.z }]);
       const rm = trim; add(rg, rm, d.x, 0, -L);
@@ -406,7 +413,8 @@ KFG.makeRoomBuilder = function (ctx) {
     // Floor
     const oak = look.floor === 'oak', fs = oak ? oakSurface() : marbleSurface(r.id, look), back = 3;
     const fm = mat(Object.assign(maps(fs, W / 2.6, (len + back) / 2.6), { roughness: 1, metalness: 0, normalScale: new THREE.Vector2(oak ? 0.7 : 0.35, oak ? 0.7 : 0.35), envMapIntensity: 0.55 }));
-    polish(fm, oak ? 0.62 : 0.85, oak ? 2.6 : 1.5);
+    if (grand) fm.color.setHex(0xb3a591).convertSRGBToLinear();
+    polish(fm, oak ? 0.62 : grand ? 0.6 : 0.85, oak ? 2.6 : 1.5);
     const floor = add(geo(new THREE.PlaneGeometry(W, len + back)), fm, 0, 0, zMid - back / 2); floor.rotation.x = -Math.PI / 2; info.floor = floor; info.underfoot.push(floor);
 
     // Soft darkening where surfaces meet, as real rooms have
@@ -424,11 +432,11 @@ KFG.makeRoomBuilder = function (ctx) {
     });
 
     // Light: daylight from the lantern, and a lamp over every painting
-    const hemi = new THREE.HemisphereLight(0xf4f1ea, look.floor === 'oak' ? 0x59534b : 0x68645c, 0.42); hemi.userData.base = 0.42; s.add(hemi); info.hemi = hemi;
-    const day = new THREE.DirectionalLight(0xeaf1ff, 0.3); day.position.set(0, H + 6, -L / 2); day.target.position.set(0, 0, -L / 2); s.add(day, day.target);
+    const hemi = new THREE.HemisphereLight(0xf4f1ea, look.floor === 'oak' ? 0x59534b : 0x68645c, grand ? 0.2 : 0.42); hemi.userData.base = hemi.intensity; if (grand) { hemi.color.setHex(0xfff0dc); hemi.groundColor.setHex(0x4a3524); } s.add(hemi); info.hemi = hemi;
+    const day = new THREE.DirectionalLight(grand ? 0xffdcb0 : 0xeaf1ff, grand ? 0.12 : 0.3), dusk = grand ? [0.42, 0.37, 0.33] : [1, 1, 1], skyAt = (k) => skyMat.color.setRGB(dusk[0] * k, dusk[1] * k, dusk[2] * k); skyAt(1); day.position.set(0, H + 6, -L / 2); day.target.position.set(0, 0, -L / 2); s.add(day, day.target);
 
     // Printed introduction on a pale board near the entrance
-    {
+    if (!grand) {
       const [c, g] = canvas(1100, 700); g.fillStyle = '#efe8d9'; g.fillRect(0, 0, 1100, 700);
       g.fillStyle = '#8f6c2c'; g.font = '500 30px Jost, sans-serif'; g.fillText('ROOM ' + ROMAN[idx], 80, 120);
       g.fillStyle = '#231c15'; g.font = '500 96px "Cormorant Garamond", Georgia, serif'; g.fillText(r.name, 76, 232);
@@ -456,7 +464,7 @@ KFG.makeRoomBuilder = function (ctx) {
       const armC = new THREE.QuadraticBezierCurve3(new V3(0, ph - 0.03, 0.05), new V3(0, ph + 0.24, 0.12), new V3(0, ph + 0.13, 0.36)); grp.add(new THREE.Mesh(geo(new THREE.TubeGeometry(armC, 14, 0.011, 8)), gild));
       s.add(grp);
       const normal = new V3(0, 0, 1).applyAxisAngle(new V3(0, 1, 0), rotY);
-      const spot = new THREE.SpotLight(0xffe3bd, big ? 1.75 : 1.5, 18, big ? 0.62 : 0.66, 1, 1);
+      const spot = new THREE.SpotLight(0xffe3bd, big === 'grand' ? 2.7 : big ? 1.75 : 1.5, 18, big === 'grand' ? 0.86 : big ? 0.62 : 0.66, 1, 1);
       spot.position.copy(pos).addScaledVector(normal, big ? 3.9 : 3.0); spot.position.y = H - 0.35; spot.target.position.copy(pos); spot.target.position.y -= 0.2;
       spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.camera.near = 1; spot.shadow.camera.far = 14; spot.shadow.bias = -0.0006; spot.shadow.normalBias = 0.02; spot.shadow.radius = 5;
       s.add(spot, spot.target); spot.userData.base = spot.intensity; info.spots.push(spot);
@@ -467,7 +475,7 @@ KFG.makeRoomBuilder = function (ctx) {
       const work = KFG.work(id); if (!work) return; const k = i % 2 ? 1 : -1;
       hang(work, new V3(k * (W / 2 - 0.02), artY(work), -7 - Math.floor(i / 2) * 8), -k * Math.PI / 2, false);
     });
-    if (center) { const w = KFG.work(r.centerpiece); if (w) hang(w, new V3(0, artY(w, true), -L + 0.02), 0, true); }
+    if (center) { const w = KFG.work(r.centerpiece); if (w) hang(w, new V3(0, artY(w, grand ? 'grand' : true) + (grand ? 0.3 : 0), -L + 0.02), 0, grand ? 'grand' : true); }
 
     // Velvet benches with turned legs
     const velvet = mat({ color: look.velvet, roughness: 0.92, envMapIntensity: 0.7 }), blob = blobTex(), dark = mat({ color: 0x2c1a0f, roughness: 0.4, envMapIntensity: 1 });
@@ -481,8 +489,9 @@ KFG.makeRoomBuilder = function (ctx) {
       b.position.set(0, 0, z); b.rotation.y = Math.PI / 2; s.add(b); contact(0, z, 1.5, 3.1, 0.8);
     };
     for (let p = 0; p < Math.ceil(r.works.length / 2); p++) bench(-7 - p * 8);
-    if (center && !r.works.length) bench(-L / 2 + 0.5);
-    if (center) {
+    if (center && !r.works.length && !grand) bench(-L / 2 + 0.5);
+    if (grand) KFG.dressEntrance({ scene: s, renderer, info, W, L, yC, zB: (info.zWord = -1.2), aged, silk: wallSurface('judgement', LOOKS.judgement), doors });
+    if (center && !grand) {
       const zR = -L + 1.9, px = [-2.3, 0, 2.3], rope = mat({ color: 0x6d1420, roughness: 0.85 });
       const post = geo(new THREE.LatheGeometry([[0, 0], [0.17, 0], [0.17, 0.018], [0.13, 0.035], [0.05, 0.05], [0.022, 0.08], [0.02, 0.84], [0.034, 0.86], [0.034, 0.9], [0.02, 0.915], [0.038, 0.94], [0.044, 0.965], [0.03, 0.995], [0, 1.005]].map((p) => new THREE.Vector2(p[0], p[1])), 28));
       px.forEach((x) => { const o = add(post, gild, x, 0, zR); o.castShadow = true; contact(x, zR, 0.6, 0.6, 0.7); });
@@ -497,8 +506,8 @@ KFG.makeRoomBuilder = function (ctx) {
       renderer.shadowMap.needsUpdate = true;
       try {
         const rt = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, encoding: THREE.sRGBEncoding, generateMipmaps: false }), cc = new THREE.CubeCamera(0.1, 80, rt);
-        cc.position.set(0, 2.4, -L / 2 + 1.5); s.add(cc); mirrorU.uMirror.value = 0; skyMat.color.setScalar(2.6); hemi.intensity = 0.95;
-        cc.update(renderer, s); skyMat.color.setScalar(1); hemi.intensity = hemi.userData.base; s.remove(cc);
+        cc.position.set(0, 2.4, -L / 2 + 1.5); s.add(cc); mirrorU.uMirror.value = 0; skyAt(2.6); hemi.intensity = grand ? 0.6 : 0.95;
+        cc.update(renderer, s); skyAt(1); hemi.intensity = hemi.userData.base; s.remove(cc);
         const p = pmrem.fromCubemap(rt.texture); keep(p); rt.dispose(); s.environment = p.texture;
       } catch (e) { hemi.intensity = hemi.userData.base = 0.9; }
     };

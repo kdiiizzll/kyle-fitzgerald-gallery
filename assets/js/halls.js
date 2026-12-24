@@ -46,6 +46,9 @@
   const buildRoom = builder.buildRoom;
 
   function disposeRoom() {
+    // everything the room holds goes back, except the paintings, which later rooms share
+    const shared = new Set(Object.values(artTex));
+    if (scene) scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) { ['map', 'normalMap', 'roughnessMap', 'emissiveMap'].forEach((k) => { if (m[k] && !shared.has(m[k])) m[k].dispose(); }); m.dispose(); } });
     disposables.forEach((d) => { if (d && d.dispose) d.dispose(); });
     disposables = [];
     scene = null;
@@ -67,7 +70,7 @@
     const usableV = Math.max(0.4, 1 - panelLift() / innerHeight);
     const needH = art.h + 1.7, needW = art.w + 1.5;
     let d = Math.max(needH / 2 / (Math.tan(vf / 2) * usableV), needW / 2 / Math.tan(hf / 2), 2.2);
-    d = Math.min(d, art.big ? 11 : room.W - 0.9);
+    d = Math.min(d, art.big === 'grand' ? 12.1 : art.big ? 11 : room.W - 0.9);
     if (closer) d = Math.max(1.1, d * 0.42);
     const pos = art.pos.clone().addScaledVector(art.normal, d);
     pos.y = lerp(1.62, art.pos.y, closer ? 0.9 : 0.55);
@@ -81,6 +84,9 @@
     stops = [];
     const L = room.L;
     stops.push({ kind: 'enter', label: 'Entrance', get: () => { const pos = new THREE.Vector3(0, 1.68, 3.4), look = new THREE.Vector3(0, 2.3, -L); return { pos, look }; } });
+    if (room.word) stops.push({ kind: 'word', label: 'The Word, a marble Bible', get: () => {
+      const hf = Math.tan(camera.fov * Math.PI / 360) * innerWidth / innerHeight, d = Math.max(2.05, Math.min(4, 1.1 / hf));
+      return { pos: new THREE.Vector3(0, 1.72 + d * 0.3, room.zWord + d), look: new THREE.Vector3(0, 0.98, room.zWord) }; } });
     room.art.forEach((a) => stops.push({ kind: 'art', art: a, label: KFG.fullTitle(a.work), get: () => viewFor(a, closer) }));
     if (!room.art.some((a) => a.big)) stops.push({ kind: 'door', label: 'The doorway', get: () => ({ pos: new THREE.Vector3(0, 1.68, -L + 6.5), look: new THREE.Vector3(0, 2.1, -L) }) });
   }
@@ -114,9 +120,9 @@
     $('room-name').textContent = currentRoom.name;
     const prevRoom = rooms[idx - 1], nextRoom = rooms[idx + 1];
     const atEnd = stopIndex === stops.length - 1, atStart = stopIndex === 0;
-    $('prev-label').textContent = atStart ? (prevRoom ? prevRoom.short : 'Back') : stops[stopIndex - 1].kind === 'enter' ? 'Entrance' : 'Previous';
+    $('prev-label').textContent = atStart ? (prevRoom ? prevRoom.short : 'Back') : stops[stopIndex - 1].kind === 'enter' ? 'Entrance' : stops[stopIndex - 1].kind === 'word' ? 'The Word' : 'Previous';
     prevBtn.disabled = atStart && !prevRoom;
-    $('next-label').textContent = atEnd ? (nextRoom ? 'Next: ' + nextRoom.short : 'The Rotunda') : stops[stopIndex + 1].kind === 'door' ? 'To the doorway' : atStart ? 'Walk in' : 'Next painting';
+    $('next-label').textContent = atEnd ? (nextRoom ? 'Next: ' + nextRoom.short : 'The Rotunda') : stops[stopIndex + 1].kind === 'door' ? 'To the doorway' : atStart ? 'Walk in' : stops[stopIndex].kind === 'word' ? 'Painting' : 'Next painting';
     prevBtn.setAttribute('aria-label', atStart ? (prevRoom ? 'Back to ' + prevRoom.name : 'Back') : 'Previous: ' + stops[stopIndex - 1].label);
     nextBtn.setAttribute('aria-label', atEnd ? (nextRoom ? 'Go to ' + nextRoom.name : 'Visit the Rotunda') : 'Next: ' + stops[stopIndex + 1].label);
     const dots = $('dots');
@@ -253,9 +259,10 @@
     const targets = [];
     room.art.forEach((a) => a.group.traverse((o) => { if (o.isMesh && o.userData.work) targets.push(o); }));
     room.doors.forEach((d) => targets.push(d));
+    if (room.word) room.word.traverse((o) => { if (o.isMesh) targets.push(o); });
     const hit = raycaster.intersectObjects(targets, false)[0];
     if (!hit || hit.distance > 30) return null;
-    return { work: hit.object.userData.work, door: hit.object.userData.door };
+    return { stop: hit.object.userData.stop, work: hit.object.userData.work, door: hit.object.userData.door };
   }
   function click(e) {
     const h = pick(e); if (!h) return;
@@ -264,10 +271,11 @@
       const i = stops.findIndex((s) => s.art && s.art.work === h.work);
       if (i === stopIndex) { panelDismissed = false; showPanel(h.work); return; }
       panelDismissed = false; goToStop(i);
+    } else if (h.stop) { goToStop(stops.findIndex((s) => s.kind === h.stop));
     } else if (h.door) {
       const idx = rooms.indexOf(currentRoom);
       if (h.door > 0) { if (rooms[idx + 1]) enterRoom(rooms[idx + 1]); else location.href = 'rotunda.html#rotunda'; }
-      else if (rooms[idx - 1]) enterRoom(rooms[idx - 1], { atEnd: true });
+      else if (rooms[idx - 1]) enterRoom(rooms[idx - 1], { atEnd: true }); else location.href = 'rotunda.html#rotunda';
     }
   }
   let hinted = false;
@@ -368,8 +376,11 @@
     look.pitch += (look.tPitch - look.pitch) * Math.min(1, dt * 6);
     parallax.x += (parallax.tx - parallax.x) * Math.min(1, dt * 2);
     parallax.y += (parallax.ty - parallax.y) * Math.min(1, dt * 2);
+    // walk around the marble Bible, never through it
+    let aside = 0;
+    if (tween && room.word && (tween.from.pos.z - room.zWord) * (tween.to.pos.z - room.zWord) < 0) aside = Math.sin(Math.PI * easeInOut(tween.t)) * 2.3 * Math.exp(-Math.pow((cam.pos.z - room.zWord) / 1.9, 2));
     const bob = tween && tween.walking && !reduced ? Math.sin(stepPhase) * 0.018 * Math.sin(Math.PI * tween.t) : 0;
-    camera.position.set(cam.pos.x, cam.pos.y + bob, cam.pos.z);
+    camera.position.set(cam.pos.x + aside, cam.pos.y + bob, cam.pos.z);
     const yaw = cam.yaw + look.yaw - parallax.x * 0.04, pitch = cam.pitch - look.pitch - parallax.y * 0.03;
     camera.rotation.set(0, 0, 0); camera.rotation.order = 'YXZ'; camera.rotation.y = yaw; camera.rotation.x = pitch;
     // gentle living light: the room breathes, and the painting you face brightens
