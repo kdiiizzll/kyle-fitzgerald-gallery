@@ -362,12 +362,12 @@
   const fixedQuality = new URLSearchParams(location.search).get('quality') === 'high';
   let mirrorScale = innerWidth < 760 ? 0.35 : 0.5, slow = 0, seen = 0, level = 0;
   function tuneQuality(dt) {
-    if (fixedQuality || busy || level > 2) return;
+    if (fixedQuality || busy || level > 3) return;
     seen++; if (dt > 0.034) slow++;
     if (seen < 90) return;
     if (slow > 50) {
       level++;
-      if (level === 1) renderer.setPixelRatio(1); else if (level === 2) mirrorScale = 0.25; else { mirrorScale = 0; renderer.setPixelRatio(0.85); }
+      if (level === 1) mirrorScale = Math.min(mirrorScale, 0.25); else if (level === 2) mirrorScale = 0; else renderer.setPixelRatio(level === 3 ? Math.min(1, renderer.getPixelRatio()) : 0.85);   // floor reflections go first, so the paintings stay sharp longest
       resize();
     }
     seen = slow = 0;

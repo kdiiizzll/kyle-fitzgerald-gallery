@@ -71,7 +71,7 @@ KFG.works = [
     scripture: null,
     description: 'The Iron Lady, as Paris calls the Eiffel Tower, blazing gold against a heavy night sky. A single blue beam sweeps from the summit through the clouds, while far below the crowds and lamplight stream toward the great arch.' },
   { id: 'josephs-first-message', title: "Joseph's First Message", file: 'josephs-first-message.jpg', w: 1792, h: 1008,
-    year: 2026, room: 'entrance', theme: 'Gospel', frame: 'gilt', featured: true,
+    year: 2026, room: 'entrance', theme: 'Gospel', frame: 'gilt', light: 0.55, featured: true,
     scripture: { ref: 'Matthew 1:20', text: 'Behold, the angel of the Lord appeared unto him in a dream, saying, Joseph, thou son of David, fear not.' },
     description: 'An angel in rose and white descends through an open colonnade to Joseph the carpenter, who sits among his tools in a plain brown coat. Beside him a court in silk and brocade carries on, unaware. Heaven passes over the palace and comes to the workman.' },
   { id: 'peace-be-still', title: 'Peace, Be Still', file: 'peace-be-still.jpg', w: 1792, h: 1008,
