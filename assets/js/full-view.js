@@ -9,7 +9,7 @@ KFG.fullView = (function () {
   box.className = 'fullview'; box.hidden = true; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
   box.innerHTML = '<div class="fv-stage"><img alt="" draggable="false"></div>' +
     '<button class="fv-close" type="button" aria-label="Close full screen">×</button>' +
-    '<div class="fv-tools" role="group" aria-label="Zoom"><button type="button" data-z="out" aria-label="Zoom out">−</button><button type="button" data-z="fit">Fit</button><button type="button" data-z="in" aria-label="Zoom in">+</button></div>';
+    '<div class="fv-tools" role="group" aria-label="Zoom"><button type="button" data-z="out" aria-label="Zoom out">−</button><button type="button" data-z="in" aria-label="Zoom in">+</button></div>';
   document.body.appendChild(box);
   const stage = box.querySelector('.fv-stage'), img = box.querySelector('img'), closeBtn = box.querySelector('.fv-close');
   const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
@@ -44,7 +44,7 @@ KFG.fullView = (function () {
   addEventListener('resize', fit);
 
   closeBtn.addEventListener('click', close);
-  box.querySelector('.fv-tools').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.z === 'fit') fit(); else zoom(b.dataset.z === 'in' ? z * 1.5 : z / 1.5); });
+  box.querySelector('.fv-tools').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; zoom(b.dataset.z === 'in' ? z * 1.5 : z / 1.5); });
   box.addEventListener('pointermove', wake); box.addEventListener('pointerdown', wake); box.addEventListener('focusin', wake);
   stage.addEventListener('wheel', (e) => { e.preventDefault(); wake(); zoom(z * Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0018)), e.clientX, e.clientY); }, { passive: false });
   stage.addEventListener('dblclick', (e) => { if (z > 1.05) fit(); else zoom(2.5, e.clientX, e.clientY); });

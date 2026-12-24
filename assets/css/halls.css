@@ -137,8 +137,7 @@
 .fv-close, .fv-tools button { color: var(--ivory); cursor: pointer; min-width: 48px; height: 48px; }
 .fv-close { top: calc(env(safe-area-inset-top, 0px) + 16px); right: calc(env(safe-area-inset-right, 0px) + 16px); padding: 0; font: 300 2rem/1 var(--body); }
 .fv-tools { left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); transform: translateX(-50%); display: flex; }
-.fv-tools button { background: none; border: 0; padding: 0 14px; font: 500 0.78rem/1 var(--body, inherit); letter-spacing: 0.14em; text-transform: uppercase; }
-.fv-tools button:not([data-z="fit"]) { font-size: 1.3rem; letter-spacing: 0; }
+.fv-tools button { background: none; border: 0; padding: 0 14px; font: 500 1.3rem/1 var(--body); }
 .fv-close:hover, .fv-tools button:hover { color: var(--gold-light); }
 .fv-close:focus-visible, .fv-tools button:focus-visible { outline: 2px solid var(--gold-light); outline-offset: 2px; }
 .fullview.quiet .fv-close, .fullview.quiet .fv-tools { opacity: 0; }
