@@ -45,15 +45,20 @@ KFG.rooms = [
     intro: 'The last things, painted twice each: the binding of the adversary and every knee bowed.',
     works: ['final-judgement-portrait', 'every-knee-shall-bow-portrait', 'final-judgement-landscape', 'every-knee-shall-bow-landscape'], centerpiece: null, cover: 'final-judgement-landscape' },
   { id: 'salon', name: 'The Paris Salon', short: 'Salon',
-    intro: 'Paris after dark: the Eiffel Tower in gold, Notre-Dame by lamplight, and a love story told on a bridge of locks.',
-    works: ['le-cadenas-de-lamour', 'notre-dame-de-paris'], centerpiece: 'la-dame-de-fer', cover: 'la-dame-de-fer' }
+    intro: 'Paris after dark: the Eiffel Tower in gold, Notre-Dame by lamplight and the golden shrine of its Holy Crown, and a love story told on a bridge of locks.',
+    works: ['la-sainte-couronne', 'notre-dame-de-paris', 'le-cadenas-de-lamour'], centerpiece: 'la-dame-de-fer', cover: 'la-dame-de-fer' }
 ];
 
 /* Paintings. w/h are the image's pixel size (used for proportions).
-   `year` is a SAMPLE value: confirm each one. */
+   `year` is a SAMPLE value: confirm each one.
+   `light` softens the room's lamp on a painting so it keeps its true depth. */
 KFG.works = [
+  { id: 'la-sainte-couronne', title: 'La Sainte Couronne', file: 'la-sainte-couronne.jpg', w: 1152, h: 1728,
+    year: 2026, room: 'salon', theme: 'Paris', frame: 'shrine', light: 0.68, newest: true, featured: true,
+    scripture: { ref: 'John 19:2', text: 'And the soldiers platted a crown of thorns, and put it on his head.' },
+    description: 'The Holy Crown: a golden shrine made for the Crown of Thorns, set with emeralds, garnets and pearls. Fleurs-de-lis rise above a ring of apostles, crimson glows behind the glass, and crowned figures keep watch below, one with the cross in hand and one with the thorns.' },
   { id: 'notre-dame-de-paris', title: 'Notre-Dame de Paris', file: 'notre-dame-de-paris.jpg', w: 1216, h: 1616,
-    year: 2026, room: 'salon', theme: 'Paris', frame: 'gothic', newest: true, featured: true,
+    year: 2026, room: 'salon', theme: 'Paris', frame: 'gothic', featured: true,
     scripture: null,
     description: 'The great west front of Notre-Dame at night, its towers and rose window warm against a dark sky. Gold light spills from the three carved doorways and runs in long reflections across the empty square.' },
   { id: 'la-dame-de-fer', title: 'La Dame de Fer', file: 'la-dame-de-fer.jpg', w: 1538, h: 2048,

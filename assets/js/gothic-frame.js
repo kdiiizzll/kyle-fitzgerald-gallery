@@ -193,6 +193,6 @@ window.KFG = window.KFG || {};
     [-1, 1].forEach((k) => {
       const g = show(gar, beastM); g.position.set(k * (bx + 0.01), head_ + 0.135, 0.2); g.rotation.set(0.06, k * 0.5, 0); g.scale.set(k * 0.58, 0.58, 0.58);
     });
-    return { fw: RAIL, plate: low - SILL - 0.13 };
+    return { fw: RAIL, plate: low - SILL - 0.13, rise: 1.8 };
   };
 })();

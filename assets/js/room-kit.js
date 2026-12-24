@@ -156,7 +156,7 @@ KFG.makeKit = function (scene, renderer) {
   const flicker = () => { pace(); if (still) return; const t = performance.now() / 1000; candles.forEach(({ f, h, p, o }) => { const k = Math.sin(t * 7 + p) * 0.06 + Math.sin(t * 12.7 + p * 2) * 0.04; if (f) f.scale.set(1 - k * 0.5, 1 + k, 1 - k * 0.5); h.material.opacity = o + k; }); };
   const soft = (size, stops, x, y, z) => { const [c, g] = canvas(512, 512), r = g.createRadialGradient(256, 256, 0, 256, 256, 256); stops.forEach(([p, a]) => r.addColorStop(p, 'rgba(8,5,3,' + a + ')')); g.fillStyle = r; g.fillRect(0, 0, 512, 512); const q = add(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }), x || 0, y || 0.006, z || 0); q.rotation.x = -Math.PI / 2; return q; };
 
-  /* ---------- Frames: thirteen different mouldings ---------- */
+  /* ---------- Frames: fourteen different mouldings ---------- */
   const FR = [
     { tone: [34, 30, 27], pat: 'plain', line: 1, k: 0.86 },          // La Dame de Fer: ebony with gold lines
     { tone: [224, 182, 104], pat: 'acanthus', metal: 1, k: 0.9 },    // Joseph's First Message: carved gold leaf
@@ -170,7 +170,8 @@ KFG.makeKit = function (scene, renderer) {
     { tone: [196, 186, 160], pat: 'laurel', metal: 1, k: 0.78 },     // Every Knee (portrait): champagne laurel
     { tone: [236, 190, 96], pat: 'scallop', metal: 1, k: 0.9 },       // Grand Entrance: bright carved gold
     { tone: [92, 62, 38], pat: 'wood', line: 1, k: 0.95 },           // The Royal Hall showpiece: old weathered oak
-    { tone: [150, 122, 78], pat: 'lancet', metal: 1, k: 0.9 }        // Notre-Dame de Paris: dark old gold, a row of pointed arches
+    { tone: [150, 122, 78], pat: 'lancet', metal: 1, k: 0.9 },        // Notre-Dame de Paris: dark old gold, a row of pointed arches
+    { tone: [204, 156, 80], pat: 'vine', metal: 1, velvet: 1, k: 0.95 }   // La Sainte Couronne: worn gold vine and a band of crimson
   ];
   function relief(pat, x, v) {                                     // carving height on the main curve, x along the rail 0..512
     const c = (v - 0.42) / 0.44; if (c <= 0 || c >= 1) return 0;
@@ -181,6 +182,7 @@ KFG.makeKit = function (scene, renderer) {
     if (pat === 'gadroon') return Math.sqrt(Math.abs(Math.sin((x / 42.667 + c * 0.35) * Math.PI))) * 1.8 * Math.sqrt(Math.sin(c * Math.PI));
     if (pat === 'ribbon') { const s = Math.sin(x / 128 * TAU), a = (c - 0.5 - s * 0.26) / 0.2, b = (c - 0.5 + s * 0.26) / 0.2; return Math.max(dome2(a, 0), dome2(b, 0) * 0.8) * 1.9; }
     if (pat === 'lancet') { const a = Math.abs(cell(64)), t = c < 0.5 ? 0.38 : 0.38 * Math.sqrt(Math.max(0, 1 - Math.pow((c - 0.5) / 0.44, 1.5))), d = a - t; return c > 0.08 && d < -0.09 ? (a < 0.035 && c < 0.62 ? 1.3 : 0.1) : d < 0 ? 2.3 : 1.1; }   // pointed window arches
+    if (pat === 'vine' && KFG.vineRelief) return KFG.vineRelief((x / 256) % 1, c);
     if (pat === 'reed') return Math.abs(Math.sin(c * Math.PI * 5)) * 1.4;
     if (pat === 'laurel') { const s = c < 0.5 ? 1 : -1, a = cell(42.667), e = (c - (s > 0 ? 0.27 : 0.73)) / 0.27; return dome2((a + e * s * 0.24) / 0.36, e) * 2 - (Math.abs(a + e * s * 0.24) < 0.03 ? 0.4 : 0); }
     if (pat === 'scallop') { const a = cell(85.333), rr = Math.hypot(a, (1 - c) * 0.62), th = Math.atan2(a, (1 - c) * 0.62 + 0.001); return rr < 0.5 ? (0.7 + Math.abs(Math.cos(th * 7)) * 1.4) * Math.sqrt(1 - rr * 1.8 > 0 ? 1 - rr * 1.8 : 0) + 0.3 : 0; }
@@ -191,6 +193,7 @@ KFG.makeKit = function (scene, renderer) {
       const v = 1 - y / 256, bead = st.metal && v > 0.1 && v < 0.24 ? (() => { const a = ((x / 32) % 1) - 0.5, b = (v - 0.17) / 0.14, q = a * a * 4.6 + b * b * 4; return q < 1 ? Math.sqrt(1 - q) * 1.6 : 0; })() : 0;
       const ex = smooth(0.85, 1, x / 512), wr = fbm(x / 60 + i * 7, y / 40, 4) * (1 - ex) + fbm((x - 512) / 60 + i * 7, y / 40, 4) * ex, h = relief(st.pat, x, v) + bead, line = st.line && v > 0.04 && v < 0.2, side = smooth(0.77, 0.86, v);
       let [r, g, b] = line ? [212, 168, 92] : st.tone; if (!st.metal && !line && st.pat !== 'plain') { const gr = noise(x / 64 + i, y / 3.2) - 0.5; r *= 1 + gr * 0.5; g *= 1 + gr * 0.5; b *= 1 + gr * 0.45; }
+      const cloth = st.velvet ? smooth(0.25, 0.27, v) * smooth(0.42, 0.4, v) : 0; r += (64 - r) * cloth; g += (9 - g) * cloth; b += (14 - b) * cloth;
       const k = (1 - side * 0.68) * (1 - Math.max(0, (st.metal ? smooth(0.9, 0, h) * 0.36 : 0.04) + (wr - 0.45) * 0.4));
       c[0] = r * k; c[1] = g * k; c[2] = b * k; c[3] = h + noise(x / 2.3, y / 2.1) * 0.05; c[4] = (st.metal ? 0.36 : line ? 0.34 : i === 11 ? 0.62 : 0.3) + (wr - 0.45) * 0.36 + side * 0.4;
     });
