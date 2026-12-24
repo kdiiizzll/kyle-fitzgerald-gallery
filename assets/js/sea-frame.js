@@ -65,13 +65,13 @@ window.KFG = window.KFG || {};
       const e = clamp((x - 412) / 100, 0, 1), f = (a) => noise(a / 80, y / 2.6) * 0.6 + noise(a / 26, y / 1.4) * 0.4, g = f(x) * (1 - e) + f(x - 512) * e, wear = fbm(x / 60 + 9, y / 50 + 4, 4) * (1 - e) + fbm((x - 512) / 60 + 9, y / 50 + 4, 4) * e, k = 0.62 + g * 0.55 + (wear - 0.45) * 0.7;
       o[0] = 50 * k; o[1] = 30 * k; o[2] = 19 * k; o[3] = g * 0.7; o[4] = 0.4 + (0.5 - wear) * 0.35;
     });
-    const walnut = mat(Object.assign(maps(grain, 1, 1), { roughness: 1, metalness: 0.05, envMapIntensity: 1.1 }));
-    const gold = mat({ color: 0xb48a48, roughness: 0.42, metalness: 0.94, vertexColors: true, envMapIntensity: 1.3 });
+    const walnut = mat(Object.assign(maps(grain, 1, 1), { roughness: 1, metalness: 0.05, envMapIntensity: 1.1 })); walnut.userData.age = 'wood';
+    const gold = mat({ color: 0xc79a52, roughness: 0.36, metalness: 0.95, vertexColors: true, envMapIntensity: 1.45 }); gold.userData.age = 'gold';
     const show = (g, m) => { const o = new THREE.Mesh(geo(g), m); o.castShadow = o.receiveShadow = true; o.userData.work = work; grp.add(o); }, pile = [];
     const put = (g, m4) => {                                          // gold parts are gathered into one, darker in their recesses
       const c = g.index ? g.toNonIndexed() : g.clone(); if (m4) c.applyMatrix4(m4); const p = c.attributes.position, n = c.attributes.normal, col = new Float32Array(p.count * 3);
       if (m4 && m4.determinant() < 0) for (let i = 0; i < p.count; i += 3) [p, n].forEach((a) => { const q = [a.getX(i), a.getY(i), a.getZ(i)]; a.setXYZ(i, a.getX(i + 1), a.getY(i + 1), a.getZ(i + 1)); a.setXYZ(i + 1, ...q); });
-      for (let i = 0; i < p.count; i++) { const q = (0.34 + 0.66 * clamp((p.getZ(i) - 0.045) / 0.085, 0, 1)) * (0.55 + 0.86 * fbm(p.getX(i) * 5 + 40, p.getY(i) * 5 + 40, 3)); col[i * 3] = q; col[i * 3 + 1] = q * 0.97; col[i * 3 + 2] = q * 0.92; }
+      for (let i = 0; i < p.count; i++) { const q = (0.74 + 0.26 * clamp((p.getZ(i) - 0.045) / 0.085, 0, 1)) * (0.55 + 0.86 * fbm(p.getX(i) * 5 + 40, p.getY(i) * 5 + 40, 3)); col[i * 3] = q; col[i * 3 + 1] = q * 0.97; col[i * 3 + 2] = q * 0.92; }
       c.setAttribute('color', new THREE.BufferAttribute(col, 3)); pile.push(c);
     };
 

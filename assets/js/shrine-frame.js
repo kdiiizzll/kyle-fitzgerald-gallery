@@ -28,19 +28,25 @@ window.KFG = window.KFG || {};
 
   /* ---------- The frame: the picture is w x h, centred on the group ---------- */
   KFG.shrineFrame = function (T, grp, work, w, h) {
-    const { mat, geo, maps, curve, rectangle, surface, fbm, noise, smooth } = T, X = w / 2, Y = h / 2, IN = 0.084, OUT = 0.254;
-    const carving = surface('shrine', 1024, 512, 5, (x, y, o) => {
-      const v = 1 - y / 512, c = (v - 0.27) / 0.5, bead = v > 0.03 && v < 0.15 ? (() => { const a = ((x / 32) % 1) - 0.5, b = (v - 0.09) / 0.12, q = a * a * 4.6 + b * b * 4; return q < 1 ? Math.sqrt(1 - q) * 2 : 0; })() : 0;
-      const ex = smooth(0.85, 1, x / 1024), wr = fbm(x / 90, y / 70, 4) * (1 - ex) + fbm((x - 1024) / 90, y / 70, 4) * ex, r = KFG.vineRelief((x / 512) % 1, c), hgt = r + bead;
-      const field = c > 0 && c < 1 ? smooth(0.9, 0, r) * 0.6 : bead ? 0 : 0.12, k = 1 - clamp(field + (wr - 0.42) * 0.55, 0, 0.82), rub = smooth(0.6, 0.72, wr) * 0.4;
-      o[0] = (204 * (1 - rub) + 118 * rub) * k; o[1] = (158 * (1 - rub) + 58 * rub) * k; o[2] = (84 * (1 - rub) + 36 * rub) * k;
-      o[3] = hgt + noise(x / 2.6, y / 2.4) * 0.06; o[4] = 0.36 + field * 0.3 + (wr - 0.45) * 0.4;
+    const { mat, geo, maps, curve, rectangle, surface, fbm, noise, smooth } = T, X = w / 2, Y = h / 2, IN = 0.084, OUT = 0.254, C = KFG.carving(T);
+    const nap = surface('shrine-velvet', 256, 256, 0.7, (x, y, o) => { const n = noise(x / 1.7, y / 1.7), k = (0.7 + 0.6 * n) * (0.8 + 0.4 * noise(x / 21, y / 40)); o[0] = 84 * k; o[1] = 11 * k; o[2] = 18 * k; o[3] = n; o[4] = 0.95; });
+    const RAIL = [[IN, 0.026], ...curve([[IN + 0.002, 0.05], [IN + 0.012, 0.064], [IN + 0.024, 0.056]], 7), [IN + 0.027, 0.046], ...curve([[IN + 0.029, 0.05], [IN + 0.06, 0.074], [IN + 0.1, 0.106], [IN + 0.13, 0.114]], 14), [IN + 0.133, 0.1], ...curve([[IN + 0.136, 0.118], [IN + 0.15, 0.137], [IN + 0.166, 0.12]], 8), [OUT, 0.09], [OUT, 0]], LEN = 0.3;
+    const run = RAIL.reduce((r, p, i) => { r.push(i ? r[i - 1] + Math.hypot(p[0] - RAIL[i - 1][0], p[1] - RAIL[i - 1][1]) : 0); return r; }, []), WIDE = run[run.length - 1], part = (a, b) => [run[a] / WIDE, run[b] / WIDE], A = part(1, 8), B = part(10, 24), E = part(26, 34), pos = (z, v) => (v - z[0]) / (z[1] - z[0]);
+    const cut = (t, v) => {                                             // the vine stands well clear of a stippled ground; pearls of gold on both edges
+      if (v > A[0] && v < A[1]) { const c = pos(A, v), a = C.cell(t * 20); return C.dome(a / 0.47, (c - 0.5) / 0.34) * 0.0062; }
+      if (v > B[0] && v < B[1]) { const c = pos(B, v); return KFG.vineRelief(t, c) * 0.0098 + (c < 0.05 || c > 0.95 ? 0.003 : 0); }
+      if (v > E[0] && v < E[1]) { const c = pos(E, v), a = C.cell(t * 12 + c * 0.7) * 2; return Math.sqrt(1 - a * a) * Math.sin(PI * clamp(c, 0, 1)) * 0.0056; }
+      return 0;
+    };
+    const fine = KFG.isPhone && KFG.isPhone() ? 512 : 1024, stipple = (t, v) => { const x = t * 75, y = v * WIDE / 0.004, d = Math.hypot(C.cell(x + (Math.floor(y) % 2) * 0.5), C.cell(y + 0.5)); return d < 0.32 ? -0.0005 : 0; };
+    const gilded = C.skin('shrine-carved', fine, fine * 0.875, LEN, WIDE, (t, v) => { const h = cut(t, v); return h + (h < 0.0006 && v > B[0] && v < B[1] ? stipple(t, v) : 0) + noise(t * 330, v * 300) * 0.00007; }, (o, t, v, h, hollow, wear) => {
+      const pit = clamp(hollow, 0, 1), rim = clamp(-hollow, 0, 1), low = v > B[0] && v < B[1] ? smooth(0.0085, 0.001, h) : 0, clay = smooth(0.62, 0.7, wear) * 0.5, k = (1 - low * 0.62) * (1 - pit * 0.62) * (1 + rim * 0.16) * (1 - (wear - 0.45) * 0.5) * (v > E[1] ? 0.6 : 1);
+      o[0] = (222 * (1 - clay) + 124 * clay) * k; o[1] = (174 * (1 - clay) + 54 * clay) * k; o[2] = (94 * (1 - clay) + 34 * clay) * k; o[3] = 0.3 + low * 0.3 + pit * 0.32 + (wear - 0.45) * 0.4 - rim * 0.05; o[4] = 0.95 - clay * 0.4;
     });
-    const nap = surface('shrine-velvet', 256, 256, 0.7, (x, y, o) => { const n = noise(x / 1.7, y / 1.7), k = (0.7 + 0.6 * n) * (0.8 + 0.4 * noise(x / 21, y / 40)); o[0] = 58 * k; o[1] = 9 * k; o[2] = 14 * k; o[3] = n; o[4] = 0.95; });
-    const carvedM = mat(Object.assign(maps(carving, 1, 1), { roughness: 1, metalness: 0.9, envMapIntensity: 1.25 }));
-    const velvetM = mat(Object.assign(maps(nap, 6, 1), { roughness: 1, metalness: 0, envMapIntensity: 0.5 }));
-    const goldM = mat({ color: 0xb48a48, roughness: 0.42, metalness: 0.94, vertexColors: true, envMapIntensity: 1.3 });
-    const gem = {}; [['garnet', 0x5e0c16], ['emerald', 0x0f4a34], ['amethyst', 0x3f2358], ['pearl', 0xa89f8a]].forEach(([k, c]) => { gem[k] = mat({ color: c, roughness: k === 'pearl' ? 0.42 : 0.2, metalness: 0.05, envMapIntensity: k === 'pearl' ? 0.7 : 1.5 }); });
+    const carvedM = C.dress(gilded, { envMapIntensity: 1.45 }); carvedM.userData.age = 'gold';
+    const velvetM = mat(Object.assign(maps(nap, 6, 1), { roughness: 1, metalness: 0, envMapIntensity: 0.6 })); velvetM.userData.age = 'velvet';
+    const goldM = mat({ color: 0xc99c54, roughness: 0.34, metalness: 0.95, vertexColors: true, envMapIntensity: 1.45 }); goldM.userData.age = 'gold';
+    const gem = {}; [['garnet', 0x8e0f1c], ['emerald', 0x0f6b48], ['amethyst', 0x5a2f86], ['pearl', 0xd6cbb2]].forEach(([k, c]) => { gem[k] = KFG.gemstone(T, c, k === 'pearl'); });
 
     const piles = new Map();
     const show = (g, m) => { const o = new THREE.Mesh(geo(g), m); o.castShadow = o.receiveShadow = true; o.userData.work = work; grp.add(o); return o; };
@@ -48,7 +54,7 @@ window.KFG = window.KFG || {};
       const c = g.index ? g.toNonIndexed() : g.clone(), S = s ? (s.length ? s : [s, s, s]) : [1, 1, 1];
       c.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x || 0, y || 0, z || 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, rz || 0)), new THREE.Vector3(...S)));
       const p = c.attributes.position, n = c.attributes.normal, col = new Float32Array(p.count * 3);
-      for (let i = 0; i < p.count; i++) { const q = (0.3 + 0.7 * Math.sqrt(clamp(p.getZ(i) / 0.15, 0, 1))) * (0.84 + 0.16 * n.getY(i)) * (0.6 + 0.76 * fbm(p.getX(i) * 5 + 40, p.getY(i) * 5 + 40, 3)); col[i * 3] = q; col[i * 3 + 1] = q; col[i * 3 + 2] = q; }
+      for (let i = 0; i < p.count; i++) { const q = (0.72 + 0.28 * Math.sqrt(clamp(p.getZ(i) / 0.15, 0, 1))) * (0.84 + 0.16 * n.getY(i)) * (0.6 + 0.76 * fbm(p.getX(i) * 5 + 40, p.getY(i) * 5 + 40, 3)); col[i * 3] = q; col[i * 3 + 1] = q; col[i * 3 + 2] = q; }
       c.setAttribute('color', new THREE.BufferAttribute(col, 3)); if (!piles.has(m)) piles.set(m, []); piles.get(m).push(c);
     };
     const puffy = (s, d, b) => new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelThickness: b, bevelSize: b * 0.8, bevelOffset: -b * 0.8, bevelSegments: 4, curveSegments: 14 });
@@ -56,7 +62,7 @@ window.KFG = window.KFG || {};
     // Mouldings: gold lip, velvet, then the carved rail
     put(goldM, rectangle([[0, 0.028], ...curve([[0.002, 0.04], [0.014, 0.054], [0.028, 0.042]], 7), [0.031, 0.022]], w, h));
     show(rectangle([[0.03, 0.024], [0.044, 0.032], [0.072, 0.032], [0.088, 0.024]], w, h, 1), velvetM);
-    show(rectangle([[IN, 0.026], ...curve([[IN + 0.002, 0.05], [IN + 0.014, 0.066], [IN + 0.03, 0.056]], 7), ...curve([[IN + 0.034, 0.05], [IN + 0.06, 0.07], [IN + 0.1, 0.11], [IN + 0.128, 0.122]], 14), ...curve([[IN + 0.134, 0.132], [IN + 0.15, 0.146], [IN + 0.166, 0.13]], 7), [OUT, 0.1], [OUT, 0]], w, h, 1 / 0.6), carvedM);
+    show(C.rail(RAIL, w, h, LEN, cut, 0.0055), carvedM);
 
     // Stones set in quatrefoil mounts at the corners, and smaller ones half way along the sides and foot
     const foil = (a) => { const s = new THREE.Shape(); s.moveTo(a, -a); s.absarc(a, 0, a, -PI / 2, PI / 2, false); s.absarc(0, a, a, 0, PI, false); s.absarc(-a, 0, a, PI / 2, PI * 1.5, false); s.absarc(0, -a, a, PI, TAU, false); return s; };

@@ -112,9 +112,17 @@ window.KFG = window.KFG || {};
   /* ---------- The frame: the picture is w x h, centred on the group ---------- */
   KFG.gothicFrame = function (T, grp, work, w, h, aged) {
     const { mat, geo, maps, curve, rectangle } = T, X = w / 2, Y = h / 2, RAIL = 0.2, top = Y + RAIL, low = -Y - RAIL, SILL = 0.17, bx = X + RAIL + 0.135, PI = Math.PI;
-    const stoneM = mat(Object.assign(maps(aged, 1, 1), { color: 0x808692, roughness: 1, metalness: 0, vertexColors: true, normalScale: new THREE.Vector2(0.5, 0.5), envMapIntensity: 0.8 }));
-    const goldM = mat({ color: 0xb48a48, roughness: 0.42, metalness: 0.94, vertexColors: true, envMapIntensity: 1.35 });
-    const glassM = mat({ color: 0x10151f, roughness: 0.28, metalness: 0.1, envMapIntensity: 0.9 });
+    // Old Paris limestone: tooled by the mason's chisel, then pitted and streaked by eight centuries of rain
+    const SZ = KFG.isPhone && KFG.isPhone() ? 512 : 1024, { surface, noise, fbm, smooth } = T;
+    const lime = surface('cathedral', SZ, SZ, SZ / 640, (x, y, o) => {
+      const S = 1024 / SZ; x *= S; y *= S; const e = smooth(0.8, 1, x / 1024), d = smooth(0.8, 1, y / 1024), W = (f) => { const a = f(x, y); if (!e && !d) return a; return (a * (1 - e) + (e ? f(x - 1024, y) * e : 0)) * (1 - d) + (d ? (f(x, y - 1024) * (1 - e) + (e ? f(x - 1024, y - 1024) * e : 0)) * d : 0); };
+      const broad = W((a, b) => fbm(a / 170 + 9, b / 210 + 4, 5)), rain = W((a, b) => fbm(a / 34 + 50, b / 300 + 20, 4)), tool = W((a, b) => noise((a + b * 0.42) / 7.5 + 80, (b - a * 0.42) / 58 + 80)), pit = W((a, b) => noise(a / 7 + 30, b / 7 + 30)), fine = W((a, b) => noise(a / 2.4, b / 2.4)), worn = smooth(0.42, 0.62, broad);
+      const hole = smooth(0.8, 0.9, pit) * smooth(0.5, 0.35, tool * 0.3 + broad * 0.7 + 0.05), k = 0.56 + broad * 0.62 + (rain - 0.45) * 0.5 + (fine - 0.5) * 0.16 + (tool - 0.5) * 0.12 * worn - hole * 0.34, warm = smooth(0.4, 0.66, rain);
+      o[0] = (150 + warm * 16) * k; o[1] = (143 + warm * 6) * k; o[2] = (133 - warm * 10) * k; o[3] = (tool * 1.5 * worn + fine * 0.35 + broad * 5 - hole * 2.6) * (SZ / 1024); o[4] = 0.86 + (fine - 0.5) * 0.12;
+    });
+    const stoneM = mat(Object.assign(maps(lime, 0.7, 0.7), { color: 0xc4bfb6, roughness: 1, metalness: 0, vertexColors: true, envMapIntensity: 0.85 })); stoneM.userData.age = 'stone';
+    const goldM = mat({ color: 0xc79a52, roughness: 0.36, metalness: 0.95, vertexColors: true, envMapIntensity: 1.45 }); goldM.userData.age = 'gold';
+    const glassM = mat({ color: 0x0b0e14, roughness: 0.28, metalness: 0.1, envMapIntensity: 0.7 });
     const piles = new Map(), v = new THREE.Vector3();
     // Collect parts; colour them by depth (soot in the recesses) and lay the stone texture flat on each face
     const put = (m, g, x, y, z, rz, s, ry) => {
@@ -124,7 +132,7 @@ window.KFG = window.KFG || {};
         v.set(0, 0, 0); for (let k = 0; k < 3; k++) { v.x += Math.abs(n.getX(i + k)); v.y += Math.abs(n.getY(i + k)); v.z += Math.abs(n.getZ(i + k)); }
         for (let k = i; k < i + 3; k++) {
           const px = p.getX(k), py = p.getY(k), pz = p.getZ(k), a = v.z >= v.x && v.z >= v.y ? [px, py] : v.x > v.y ? [pz + 0.4, py] : [px, pz + 0.7]; uv[k * 2] = a[0] / 0.62; uv[k * 2 + 1] = a[1] / 0.62;
-          const deep = clamp((pz - 0.01) / 0.16, 0, 1), q = (own ? own.getX(k) : 1) * (0.34 + 0.66 * Math.sqrt(deep)) * (0.84 + 0.16 * n.getY(k)) * (0.62 + 0.72 * T.fbm(px * 2.6 + 40, py * 1.5 + pz * 3 + 40, 3)); col[k * 3] = q; col[k * 3 + 1] = q; col[k * 3 + 2] = q;
+          const deep = clamp((pz - 0.01) / 0.16, 0, 1), q = (own ? own.getX(k) : 1) * (0.74 + 0.26 * Math.sqrt(deep)) * (0.84 + 0.16 * n.getY(k)) * (0.62 + 0.72 * T.fbm(px * 2.6 + 40, py * 1.5 + pz * 3 + 40, 3)); col[k * 3] = q; col[k * 3 + 1] = q; col[k * 3 + 2] = q;
         }
       }
       c.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); c.setAttribute('color', new THREE.BufferAttribute(col, 3)); if (!piles.has(m)) piles.set(m, []); piles.get(m).push(c);
@@ -139,15 +147,20 @@ window.KFG = window.KFG || {};
     // Moulding: a slim gold bead by the picture, then a deep stone hollow set with small gold flowers
     put(goldM, rectangle([[0, 0.028], ...curve([[0.002, 0.036], [0.013, 0.05], [0.026, 0.04]], 6), [0.028, 0.026]], w, h));
     put(stoneM, rectangle([[0.026, 0.026], ...curve([[0.03, 0.05], [0.042, 0.062], [0.054, 0.052]], 6), ...curve([[0.056, 0.04], [0.082, 0.026], [0.112, 0.05], [0.128, 0.11]], 12), ...curve([[0.13, 0.12], [0.15, 0.148], [0.174, 0.138]], 7), [0.18, 0.12], [RAIL, 0.115], [RAIL, 0]], w, h));
-    const petal = new THREE.SphereGeometry(0.015, 7, 5).scale(1, 0.72, 0.6), heart = new THREE.SphereGeometry(0.009, 7, 5);
-    const flower = (x, y) => { for (let i = 0; i < 4; i++) { const a = PI / 4 + i * PI / 2; put(goldM, petal, x + Math.cos(a) * 0.015, y + Math.sin(a) * 0.015, 0.052, a, [1, 1, 1]); } put(goldM, heart, x, y, 0.062); };
-    const off = 0.086, across = Math.round(w / 0.2), upright = Math.round(h / 0.2);
+    const petal = new THREE.SphereGeometry(0.021, 12, 8).scale(1, 0.7, 0.55), heart = new THREE.SphereGeometry(0.011, 10, 8), sepal = new THREE.SphereGeometry(0.021, 10, 6).scale(1, 0.3, 0.4);
+    const flower = (x, y) => { for (let i = 0; i < 4; i++) { const a = PI / 4 + i * PI / 2; put(goldM, petal, x + Math.cos(a) * 0.0195, y + Math.sin(a) * 0.0195, 0.054, a, [1, 1, 1]); put(goldM, sepal, x + Math.cos(a + PI / 4) * 0.022, y + Math.sin(a + PI / 4) * 0.022, 0.046, a + PI / 4); } put(goldM, heart, x, y, 0.066); };
+    const off = 0.086, across = Math.round(w / 0.145), upright = Math.round(h / 0.145);
     for (let i = 0; i < across; i++) [-1, 1].forEach((k) => flower(-X + (i + 0.5) * w / across, k * (Y + off))); for (let i = 0; i < upright; i++) [-1, 1].forEach((k) => flower(k * (X + off), -Y + (i + 0.5) * h / upright));
 
     // Buttresses with sunk lancets, stepping in as they rise to a ledge for the gargoyles
     const foot = low - SILL, mid = -Y * 0.1, head_ = top - 0.13;
     [-1, 1].forEach((k) => {
-      const x = k * bx, stage = (y0, y1, a, d) => { put(stoneM, box(a - 0.02, y1 - y0, d - 0.04), x, (y0 + y1) / 2, (d - 0.04) / 2); const s = block(-a / 2, a / 2, y0, y1), n = 2, u = (y1 - y0) / n; for (let i = 0; i < n; i++) s.holes.push(lancet(0, y0 + i * u + 0.06, a - 0.12, u - 0.12 - (a - 0.12) * 0.87)); put(stoneM, slab(s, 0.034, 0.007), x, 0, d - 0.04); };
+      const x = k * bx, stage = (y0, y1, a, d) => { put(stoneM, box(a - 0.02, y1 - y0, d - 0.04), x, (y0 + y1) / 2, (d - 0.04) / 2); const s = block(-a / 2, a / 2, y0, y1), n = 2, u = (y1 - y0) / n; for (let i = 0; i < n; i++) s.holes.push(lancet(0, y0 + i * u + 0.06, a - 0.12, u - 0.12 - (a - 0.12) * 0.87)); put(stoneM, slab(s, 0.034, 0.007), x, 0, d - 0.04);
+        for (let i = 0; i < n; i++) { const A = a - 0.12, yb = y0 + i * u + 0.06, up = u - 0.12 - A * 0.87, q = A / 2, f = new THREE.TorusGeometry(q * 0.5, 0.0058, 6, 14, PI);      // two slender lights under a small rose
+          put(stoneM, new THREE.CylinderGeometry(0.0062, 0.0062, up - 0.01, 8), x, yb + up / 2, d - 0.028); [-1, 1].forEach((j) => { put(stoneM, f, x + j * q * 0.5, yb + up - 0.012, d - 0.028); put(stoneM, new THREE.CylinderGeometry(0.0062, 0.0062, up - 0.01, 8), x + j * (q - 0.003), yb + up / 2, d - 0.026); });
+          put(stoneM, new THREE.TorusGeometry(q * 0.36, 0.0062, 6, 20), x, yb + up + q * 0.62, d - 0.027); for (let j = 0; j < 4; j++) put(stoneM, new THREE.SphereGeometry(0.0062, 8, 6), x + Math.cos(j * PI / 2 + PI / 4) * q * 0.27, yb + up + q * 0.62 + Math.sin(j * PI / 2 + PI / 4) * q * 0.27, d - 0.027); put(goldM, new THREE.SphereGeometry(0.0062, 8, 6), x, yb + up + q * 0.62, d - 0.026); }
+        [-1, 1].forEach((j) => { const r = 0.0135, sx = x + j * (a / 2 - 0.002), top_ = y1 - 0.05; put(stoneM, new THREE.CylinderGeometry(r, r, top_ - y0 - 0.05, 14), sx, (y0 + 0.05 + top_) / 2, d - 0.008); put(stoneM, new THREE.LatheGeometry([[r * 0.9, 0], [r * 1.5, 0.006], [r * 1.1, 0.013], [r * 1.5, 0.028], [r * 2.1, 0.044], [r * 2.1, 0.054], [0, 0.054]].map((p) => new THREE.Vector2(...p)), 14), sx, top_ - 0.004, d - 0.008); put(stoneM, new THREE.LatheGeometry([[r * 2, 0], [r * 2, 0.014], [r * 1.4, 0.022], [r * 1.7, 0.034], [r, 0.05]].map((p) => new THREE.Vector2(...p)), 14), sx, y0, d - 0.008); });
+      };
       stage(foot, mid - 0.05, 0.27, 0.2); stage(mid + 0.05, head_, 0.23, 0.165);
       const slope = new THREE.CylinderGeometry(0.1626, 0.195, 0.1, 4, 1).rotateY(PI / 4); put(stoneM, slope, x, mid, 0.1, 0, [1, 1, 0.8]); put(stoneM, box(0.3, 0.025, 0.225), x, mid - 0.055, 0.112);
       [[0.25, 0.2, 0.045], [0.31, 0.29, 0.04], [0.37, 0.4, 0.05]].reduce((y, [a, d, t]) => { put(stoneM, slab(block(-a / 2, a / 2, 0, t), d, 0.01), x, y, 0); return y + t; }, head_); put(goldM, box(0.374, 0.01, 0.404), x, head_ + 0.09, 0.202);
@@ -156,13 +169,20 @@ window.KFG = window.KFG || {};
 
     // Sill with a row of quatrefoils
     const sw = 2 * (X + RAIL), sill = block(-sw / 2, sw / 2, low - SILL, low), nq = Math.round(sw / 0.185); for (let i = 0; i < nq; i++) sill.holes.push(quatrefoil(-sw / 2 + (i + 0.5) * sw / nq, low - SILL / 2, 0.028));
+    for (let i = 0; i < nq; i++) { const qx = -sw / 2 + (i + 0.5) * sw / nq, qy = low - SILL / 2; for (let j = 0; j < 4; j++) put(goldM, petal, qx + Math.cos(j * PI / 2) * 0.021, qy + Math.sin(j * PI / 2) * 0.021, 0.084, j * PI / 2, 1.05); put(goldM, heart, qx, qy, 0.094, 0, 1.2); }
     put(stoneM, box(sw, SILL, 0.08), 0, low - SILL / 2, 0.04); put(stoneM, slab(sill, 0.035, 0.006), 0, 0, 0.08); put(stoneM, box(sw, 0.022, 0.15), 0, low - SILL - 0.008, 0.075); put(goldM, box(sw, 0.009, 0.128), 0, low - 0.012, 0.064);
 
     // Gable with a rose window
     const GB = 0.72, GH = 0.86, side = len(GB, GH), rin = GB * 2 * GH / (GB * 2 + side * 2), cy = top + 0.03 + rin, R = rin - 0.085, tilt = Math.atan2(GH, GB), tri = (z) => { const s = new THREE.Shape(); s.moveTo(-GB - z, top); s.lineTo(GB + z, top); s.lineTo(0, top + GH + z); s.lineTo(-GB - z, top); return s; };
     const gable = tri(0); gable.holes.push(round(0, cy, R), round(-0.47, top + 0.1, 0.052), round(0.47, top + 0.1, 0.052), round(0, top + GH * 0.8, 0.036)); put(stoneM, slab(gable, 0.06, 0.008), 0, 0, 0.03);
     show(new THREE.ShapeGeometry(tri(-0.03)), glassM, false).position.z = 0.022;
-    const hoop = (r, t, n) => new THREE.TorusGeometry(r, t, 8, n || 48); put(stoneM, hoop(R, 0.024), 0, cy, 0.092); put(goldM, hoop(R + 0.034, 0.008), 0, cy, 0.096); put(stoneM, hoop(0.07, 0.014, 28), 0, cy, 0.075); put(goldM, new THREE.SphereGeometry(0.026, 14, 8), 0, cy, 0.075, 0, [1, 1, 0.6]);
+    // Old glass in the rose: deep blue and ruby, only just catching the light
+    { const [gc, q] = T.canvas(512, 512), cols = [['#16264f', '#5c1420'], ['#1c3566', '#7a1c22'], ['#122042', '#8a6420']]; q.fillStyle = '#0a0c12'; q.fillRect(0, 0, 512, 512); q.translate(256, 256);
+      [[250, 24, 176], [172, 12, 92], [88, 12, 40]].forEach(([r1, n, r0], ring) => { for (let i = 0; i < n; i++) { const a = i / n * PI * 2, b = (i + 1) / n * PI * 2; q.beginPath(); q.arc(0, 0, r1, a + 0.012, b - 0.012); q.arc(0, 0, r0 + 4, b - 0.012, a + 0.012, true); q.fillStyle = cols[ring][i % 2]; q.fill(); for (let j = 0; j < 7; j++) { const r = r0 + (r1 - r0) * T.hash(i * 9 + j, ring), t = a + (b - a) * T.hash(j, i + ring * 40), z = 5 + 9 * T.hash(i, j + 7); q.beginPath(); q.moveTo(Math.cos(t) * r, Math.sin(t) * r); q.lineTo(Math.cos(t + 0.05) * (r + z), Math.sin(t + 0.05) * (r + z)); q.lineTo(Math.cos(t - 0.05) * (r + z * 0.6), Math.sin(t - 0.05) * (r + z * 0.6)); q.fillStyle = ['rgba(120,160,220,0.3)', 'rgba(230,150,60,0.28)', 'rgba(0,0,0,0.35)'][j % 3]; q.fill(); } } });
+      const t = T.tex(gc), rose = show(new THREE.CircleGeometry(R + 0.01, 48), mat({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.16, color: 0x8a8a8a, roughness: 0.2, envMapIntensity: 0.9 }), false); rose.position.set(0, cy, 0.034); }
+    const hoop = (r, t, n) => new THREE.TorusGeometry(r, t, 12, n || 72); put(stoneM, hoop(R, 0.024), 0, cy, 0.092); put(goldM, hoop(R + 0.034, 0.008), 0, cy, 0.096); put(stoneM, hoop(0.07, 0.014, 28), 0, cy, 0.075); put(goldM, new THREE.SphereGeometry(0.026, 14, 8), 0, cy, 0.075, 0, [1, 1, 0.6]);
+    for (let i = 0; i < 24; i++) { const a = (i + 0.5) / 24 * PI * 2, r = R - 0.034; put(stoneM, new THREE.TorusGeometry(0.0145, 0.005, 6, 14), Math.cos(a) * r, cy + Math.sin(a) * r, 0.076); }   // a ring of small foils
+    for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2, r = (R - 0.05) * 0.58; put(stoneM, new THREE.TorusGeometry(r * Math.tan(PI / 12), 0.006, 6, 12, PI), Math.cos(a + PI / 12) * r, cy + Math.sin(a + PI / 12) * r, 0.068, a + PI / 12 - PI / 2); put(goldM, new THREE.SphereGeometry(0.0085, 8, 6), Math.cos(a) * r, cy + Math.sin(a) * r, 0.08); }
     for (let i = 0; i < 12; i++) {
       const a = i / 12 * PI * 2, r0 = 0.08, r1 = R - 0.05, am = a + PI / 12, half = r1 * Math.tan(PI / 12); put(stoneM, new THREE.CylinderGeometry(0.0085, 0.0085, r1 - r0, 7), Math.cos(a) * (r0 + r1) / 2, cy + Math.sin(a) * (r0 + r1) / 2, 0.07, a - PI / 2);
       put(stoneM, new THREE.TorusGeometry(half, 0.0085, 6, 12, PI), Math.cos(am) * r1 * 0.97, cy + Math.sin(am) * r1 * 0.97, 0.07, am - PI / 2);

@@ -457,12 +457,12 @@ KFG.makeRoomBuilder = function (ctx) {
       const { w, h } = sizeFor(work, big), k = big ? 1.3 : 1, grp = new THREE.Group(); grp.position.copy(pos); grp.rotation.y = rotY;
       const cm = new THREE.Mesh(geo(new THREE.PlaneGeometry(w, h)), mat({ map: loadArt(work, manager), roughness: 0.55, metalness: 0, envMapIntensity: 0.45 }));
       if (work.light) cm.material.color.setScalar(work.light); cm.position.z = 0.03; cm.userData.work = work; cm.receiveShadow = true; grp.add(cm);
-      const style = work.hallFrame || work.frame || 'gilt', carved = style === 'gilt' || style === 'silver', build = { gothic: KFG.gothicFrame, shrine: KFG.shrineFrame, sea: KFG.seaFrame, meadow: KFG.meadowFrame }[style], special = build ? build(tools, grp, work, w, h, aged || wallSurface(r.id, look)) : null;   // frames with a file of their own
+      const style = work.hallFrame || work.frame || 'gilt', build = { gothic: KFG.gothicFrame, shrine: KFG.shrineFrame, sea: KFG.seaFrame, meadow: KFG.meadowFrame }[style], special = build ? build(tools, grp, work, w, h, aged || wallSurface(r.id, look)) : null;   // frames with a file of their own
       if (!special) {
-      const f = giltSurface(style === 'gothic' ? 'black' : style === 'shrine' || style === 'meadow' ? 'gilt' : style);
-      const fr = new THREE.Mesh(rectangle(FRAME_P.map((p) => [p[0] * k, p[1] * k]), w, h, 1 / (0.62 * k)), mat(Object.assign(maps(f, 1, 1), { roughness: 1, metalness: carved ? 0.92 : style === 'walnut' ? 0.12 : 0.25, envMapIntensity: carved ? 1.5 : 1.1 })));
-      fr.castShadow = true; fr.receiveShadow = true; fr.userData.work = work; grp.add(fr);
+      const LOOK = { gilt: { tone: [206, 158, 82], pat: 'acanthus', metal: 1 }, silver: { tone: [140, 137, 129], pat: 'laurel', metal: 1 }, walnut: { tone: [60, 35, 21], pat: 'reed', line: 1 }, black: { tone: [34, 30, 27], pat: 'ripple', line: 1 } }, kind = LOOK[style] ? style : 'gilt';
+      KFG.carving(tools).moulding('hall-' + kind, LOOK[kind], w, h, k, 1024).forEach(([g, m]) => { const fr = new THREE.Mesh(geo(g), m); fr.castShadow = true; fr.receiveShadow = true; fr.userData.work = work; grp.add(fr); });
       }
+      KFG.patina(renderer, tools, grp, big === 'grand' ? 2048 : 1280);
       const fw = special ? special.fw : 0.23 * k;
       const pc = plate([{ text: work.title, font: 'italic 600 62px "Cormorant Garamond", Georgia, serif', y: work.version ? 62 : 80 }].concat(work.version ? [{ text: work.version.toUpperCase(), font: '500 24px Jost, sans-serif', y: 116, color: '#5a3f12' }] : []), 640, 160);
       const pl = new THREE.Mesh(geo(new THREE.BoxGeometry(0.68, 0.17, 0.012)), mat({ map: tex(pc), metalness: 0.5, roughness: 0.42 }));

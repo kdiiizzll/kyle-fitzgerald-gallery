@@ -162,49 +162,28 @@ KFG.makeKit = function (scene, renderer) {
     { tone: [224, 182, 104], pat: 'acanthus', metal: 1, k: 0.9 },    // Joseph's First Message: carved gold leaf
     { tone: [172, 172, 166], pat: 'rope', metal: 1, k: 0.8 },        // Peace, Be Still: weathered silver, twisted rope
     { tone: [204, 158, 82], pat: 'egg', metal: 1, k: 0.84 },         // The Sermon on the Mount: old gold, egg and dart
-    { tone: [84, 48, 26], pat: 'wood', line: 1, k: 0.84 },           // The Savior: walnut and gold
+    { tone: [58, 34, 20], pat: 'wood', line: 1, k: 0.84 },           // The Savior: walnut and gold
     { tone: [146, 108, 64], pat: 'gadroon', metal: 1, k: 0.78 },     // Final Judgement (portrait): dark bronze
-    { tone: [96, 26, 22], pat: 'plain', line: 1, k: 0.8 },           // Every Knee (landscape): oxblood lacquer
+    { tone: [62, 16, 15], pat: 'plain', line: 1, k: 0.8 },           // Every Knee (landscape): oxblood lacquer
     { tone: [226, 178, 140], pat: 'ribbon', metal: 1, k: 0.72 },     // Le Cadenas de l'Amour: rose gold ribbon
     { tone: [54, 38, 26], pat: 'reed', line: 1, k: 0.82 },           // Final Judgement (landscape): reeded dark oak
     { tone: [196, 186, 160], pat: 'laurel', metal: 1, k: 0.78 },     // Every Knee (portrait): champagne laurel
-    { tone: [236, 190, 96], pat: 'scallop', metal: 1, k: 0.9 },       // Grand Entrance: bright carved gold
+    { tone: [206, 158, 80], pat: 'scallop', metal: 1, k: 0.9 },       // Grand Entrance: bright carved gold
     { tone: [92, 62, 38], pat: 'wood', line: 1, k: 0.95 },           // The Royal Hall showpiece: old weathered oak
     { tone: [150, 122, 78], pat: 'lancet', metal: 1, k: 0.9 },        // Notre-Dame de Paris: dark old gold, a row of pointed arches
     { tone: [204, 156, 80], pat: 'vine', metal: 1, velvet: 1, k: 0.95 },  // La Sainte Couronne: worn gold vine and a band of crimson
     { tone: [210, 164, 92], pat: 'vine', metal: 1, ground: [150, 78, 74], k: 0.95 }   // Good Shepherd: a gold flowering vine on old dusty rose
   ];
-  function relief(pat, x, v) {                                     // carving height on the main curve, x along the rail 0..512
-    const c = (v - 0.42) / 0.44; if (c <= 0 || c >= 1) return 0;
-    const cell = (n) => ((x / n) % 1) - 0.5, dome2 = (a, b) => { const q = a * a + b * b; return q < 1 ? Math.sqrt(1 - q) : 0; };
-    if (pat === 'acanthus') { const w = 0.48 * Math.sqrt(Math.sin(Math.PI * Math.min(1, c * 0.86 + 0.12))), a = cell(64), q = Math.abs(a) / w; return q < 1 ? Math.sqrt(1 - q * q) * 2.1 - (Math.abs(a) < 0.035 ? 0.7 : 0) + Math.sin(q * 9 + c * 5) * 0.18 : 0; }
-    if (pat === 'rope') return Math.abs(Math.sin((x / 64 + c * 0.9) * Math.PI)) * 2.2 * Math.sqrt(Math.sin(c * Math.PI));
-    if (pat === 'egg') { const a = cell(64); return Math.max(dome2(a / 0.34, (c - 0.5) / 0.46) * 2.4, Math.abs(a) > 0.44 ? (1 - c) * 1.4 : 0); }
-    if (pat === 'gadroon') return Math.sqrt(Math.abs(Math.sin((x / 42.667 + c * 0.35) * Math.PI))) * 1.8 * Math.sqrt(Math.sin(c * Math.PI));
-    if (pat === 'ribbon') { const s = Math.sin(x / 128 * TAU), a = (c - 0.5 - s * 0.26) / 0.2, b = (c - 0.5 + s * 0.26) / 0.2; return Math.max(dome2(a, 0), dome2(b, 0) * 0.8) * 1.9; }
-    if (pat === 'lancet') { const a = Math.abs(cell(64)), t = c < 0.5 ? 0.38 : 0.38 * Math.sqrt(Math.max(0, 1 - Math.pow((c - 0.5) / 0.44, 1.5))), d = a - t; return c > 0.08 && d < -0.09 ? (a < 0.035 && c < 0.62 ? 1.3 : 0.1) : d < 0 ? 2.3 : 1.1; }   // pointed window arches
-    if (pat === 'vine' && KFG.vineRelief) return KFG.vineRelief((x / 256) % 1, c);
-    if (pat === 'reed') return Math.abs(Math.sin(c * Math.PI * 5)) * 1.4;
-    if (pat === 'laurel') { const s = c < 0.5 ? 1 : -1, a = cell(42.667), e = (c - (s > 0 ? 0.27 : 0.73)) / 0.27; return dome2((a + e * s * 0.24) / 0.36, e) * 2 - (Math.abs(a + e * s * 0.24) < 0.03 ? 0.4 : 0); }
-    if (pat === 'scallop') { const a = cell(85.333), rr = Math.hypot(a, (1 - c) * 0.62), th = Math.atan2(a, (1 - c) * 0.62 + 0.001); return rr < 0.5 ? (0.7 + Math.abs(Math.cos(th * 7)) * 1.4) * Math.sqrt(1 - rr * 1.8 > 0 ? 1 - rr * 1.8 : 0) + 0.3 : 0; }
-    return 0;
-  }
-  function frameMaterial(i) {
-    const st = FR[i % FR.length], sf = surface('frame' + i, 512, 256, st.metal ? 4 : 1.8, (x, y, c) => {
-      const v = 1 - y / 256, bead = st.metal && v > 0.1 && v < 0.24 ? (() => { const a = ((x / 32) % 1) - 0.5, b = (v - 0.17) / 0.14, q = a * a * 4.6 + b * b * 4; return q < 1 ? Math.sqrt(1 - q) * 1.6 : 0; })() : 0;
-      const ex = smooth(0.85, 1, x / 512), wr = fbm(x / 60 + i * 7, y / 40, 4) * (1 - ex) + fbm((x - 512) / 60 + i * 7, y / 40, 4) * ex, h = relief(st.pat, x, v) + bead, line = st.line && v > 0.04 && v < 0.2, side = smooth(0.77, 0.86, v);
-      let [r, g, b] = line ? [212, 168, 92] : st.tone; if (!st.metal && !line && st.pat !== 'plain') { const gr = noise(x / 64 + i, y / 3.2) - 0.5; r *= 1 + gr * 0.5; g *= 1 + gr * 0.5; b *= 1 + gr * 0.45; }
-      const cloth = st.velvet ? smooth(0.25, 0.27, v) * smooth(0.42, 0.4, v) : 0; r += (64 - r) * cloth; g += (9 - g) * cloth; b += (14 - b) * cloth;
-      if (st.ground) { const q = smooth(0.9, 0.3, h) * smooth(0.25, 0.28, v) * (1 - smooth(0.56, 0.62, wr)); r += (st.ground[0] - r) * q; g += (st.ground[1] - g) * q; b += (st.ground[2] - b) * q; }   // old paint left between the carving
-      const k = (1 - side * 0.68) * (1 - Math.max(0, (st.metal ? smooth(0.9, 0, h) * 0.36 : 0.04) + (wr - 0.45) * 0.4));
-      c[0] = r * k; c[1] = g * k; c[2] = b * k; c[3] = h + noise(x / 2.3, y / 2.1) * 0.05; c[4] = (st.metal ? 0.36 : line ? 0.34 : i === 11 ? 0.62 : 0.3) + (wr - 0.45) * 0.36 + side * 0.4;
-    });
-    return mat(Object.assign(maps(sf, 1, 1), { roughness: 1, metalness: st.metal ? 0.9 : 0.2, envMapIntensity: st.metal ? 1.5 : 1.1 }));
+  // One frame, carved and aged (see carving.js), centred on its own group
+  function framed(i, W, H, k, detail) {
+    const g = new THREE.Group();
+    KFG.carving(T).moulding('frame' + i, FR[i % FR.length], W, H, k, detail).forEach(([q, m]) => { const o = new THREE.Mesh(q, m); o.castShadow = o.receiveShadow = true; g.add(o); });
+    KFG.patina(renderer, T, g, detail); return g;
   }
   const blob = T.blobTex();
   function frame(g, W, H, cy, i) {
     const k = FR[i % FR.length].k, w = 0.23 * k, back = new THREE.Group(); g.add(back);
-    const f = add(rectangle(T.FRAME_P.map((p) => [p[0] * k, p[1] * k]), W, H, 1 / (0.62 * k)), frameMaterial(i), 0, cy, 0, g); f.castShadow = true;
+    const f = framed(i, W, H, k, 640); f.position.y = cy; g.add(f);
     const ring = (o1, o2, d) => { const s = new THREE.Shape(); s.moveTo(-W / 2 - o1, -H / 2 - o1); s.lineTo(W / 2 + o1, -H / 2 - o1); s.lineTo(W / 2 + o1, H / 2 + o1); s.lineTo(-W / 2 - o1, H / 2 + o1); s.lineTo(-W / 2 - o1, -H / 2 - o1); const q = new THREE.Path(); q.moveTo(-W / 2 - o2, -H / 2 - o2); q.lineTo(-W / 2 - o2, H / 2 + o2); q.lineTo(W / 2 + o2, H / 2 + o2); q.lineTo(W / 2 + o2, -H / 2 - o2); q.lineTo(-W / 2 - o2, -H / 2 - o2); s.holes.push(q); return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }); };
     const b1 = add(ring(w - 0.004, 0.004, 0.034), raw, 0, cy, -0.034, back); b1.castShadow = true;     // back of the frame
     add(ring(0, -0.075, 0.014), raw, 0, cy, -0.042, back);                                           // stretcher
@@ -234,5 +213,5 @@ KFG.makeKit = function (scene, renderer) {
       scene.environment = T.pmrem.fromCubemap(rt.texture).texture; rt.dispose();
     } catch (e) { /* plain lighting still works */ }
   }
-  return { T, V3, V2, TAU, add, merge, batch, gilt, stoneTrim, breccia, slab, marble, wood, linen, raw, brass, heaven, painted, archPath, leaf, capital, lat, baseG, column, sconce, torchere, branches, halo, waxM, flameM, flicker, soft, FR, frameMaterial, frame, door, capture };
+  return { T, V3, V2, TAU, add, merge, batch, gilt, stoneTrim, breccia, slab, marble, wood, linen, raw, brass, heaven, painted, archPath, leaf, capital, lat, baseG, column, sconce, torchere, branches, halo, waxM, flameM, flicker, soft, FR, framed, frame, door, capture };
 };

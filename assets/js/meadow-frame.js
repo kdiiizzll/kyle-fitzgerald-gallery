@@ -25,18 +25,18 @@ window.KFG = window.KFG || {};
     const paint = surface('meadow-rose', 1024, 256, 2.2, (x, y, o) => {      // rose paint over red clay and gold, rubbed by three centuries of dusting
       const ex = smooth(0.85, 1, x / 1024), F = (s, t, q) => fbm(x / s + q, y / t + q, 4) * (1 - ex) + fbm((x - 1024) / s + q, y / t + q, 4) * ex;
       const wear = F(70, 44, 9), stain = F(150, 90, 31), fine = noise(x / 2.4, y / 2.2), gold = smooth(0.6, 0.67, wear + (fine - 0.5) * 0.07), clay = smooth(0.56, 0.61, wear + (fine - 0.5) * 0.07) * (1 - gold), k = 0.52 + stain * 0.95 + (fine - 0.5) * 0.08;
-      const c = [150, 93, 87].map((v, i) => (v * (1 - gold - clay) + [92, 38, 26][i] * clay + [158, 112, 54][i] * gold) * k); o[0] = c[0]; o[1] = c[1]; o[2] = c[2];
+      const c = [184, 116, 110].map((v, i) => (v * (1 - gold - clay) + [92, 38, 26][i] * clay + [158, 112, 54][i] * gold) * k); o[0] = c[0]; o[1] = c[1]; o[2] = c[2];
       o[3] = (1 - gold - clay * 0.6) * 0.8 + fine * 0.1; o[4] = 0.62 - gold * 0.2 + (stain - 0.45) * 0.3;
     });
-    const roseM = mat(Object.assign(maps(paint, 1, 1), { roughness: 1, metalness: 0.12, envMapIntensity: 0.8 }));
-    const goldM = mat({ color: 0xb48a48, roughness: 0.42, metalness: 0.94, vertexColors: true, envMapIntensity: 1.3, side: THREE.DoubleSide });
-    const petalM = mat({ color: 0xffffff, roughness: 0.58, metalness: 0.1, vertexColors: true, envMapIntensity: 0.7, side: THREE.DoubleSide });
+    const roseM = mat(Object.assign(maps(paint, 1, 1), { roughness: 1, metalness: 0.12, envMapIntensity: 0.8 })); roseM.userData.age = 'paint';
+    const goldM = mat({ color: 0xb48a48, roughness: 0.42, metalness: 0.94, vertexColors: true, envMapIntensity: 1.45, side: THREE.DoubleSide }); goldM.userData.age = 'gold';
+    const petalM = mat({ color: 0xffffff, roughness: 0.58, metalness: 0.1, vertexColors: true, envMapIntensity: 0.7, side: THREE.DoubleSide }); petalM.userData.age = 'paint';
     const piles = new Map(), show = (g, m) => { const o = new THREE.Mesh(geo(g), m); o.castShadow = o.receiveShadow = true; o.userData.work = work; grp.add(o); };
     const M4 = (x, y, z, rz, s, tilt) => new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(tilt || 0, 0, rz || 0, 'ZYX')), Array.isArray(s) ? new V3(...s) : new V3(s, s, s));
     const put = (m, g, m4) => {                                              // small parts are gathered by material and darkened in their recesses
       const c = g.index ? g.toNonIndexed() : g.clone(), local = g.attributes.position; if (m4) c.applyMatrix4(m4); const p = c.attributes.position, col = new Float32Array(p.count * 3);
       for (let i = 0; i < p.count; i++) {
-        const age = fbm(p.getX(i) * 5 + 40, p.getY(i) * 5 + 40, 3), deep = clamp((p.getZ(i) - 0.05) / 0.07, 0, 1), q = ((m === goldM ? 0.7 : 0.4) + (m === goldM ? 0.5 : 0.6) * deep) * (0.6 + 0.8 * age);
+        const age = fbm(p.getX(i) * 5 + 40, p.getY(i) * 5 + 40, 3), deep = clamp((p.getZ(i) - 0.05) / 0.07, 0, 1), q = ((m === goldM ? 0.9 : 0.78) + (m === goldM ? 0.3 : 0.32) * deep) * (0.6 + 0.8 * age);
         if (m === goldM) { col[i * 3] = q; col[i * 3 + 1] = q * 0.97; col[i * 3 + 2] = q * 0.92; }
         else { const tip = local.getY(i % local.count), e = 0.42 + 0.58 * clamp(tip, 0, 1), rub = clamp((tip - 0.86) * 5, 0, 1) * 0.55; [[0.44, 0.4], [0.235, 0.24], [0.2, 0.085]].forEach(([a, b], j) => { col[i * 3 + j] = (a * (1 - rub) + b * rub) * e * q * 1.25; }); }
       }

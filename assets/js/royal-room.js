@@ -168,8 +168,8 @@ KFG.makeRoyalHall = function (scene, renderer) {
     const side = mat({ color: 0x2a1d10, roughness: 0.9 }), art = (t) => new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, envMapIntensity: 0.35 });
     const painting = add(new THREE.BoxGeometry(W, H, 0.044), [side, side, side, side, art(frontTex), art(backTex)], 0, cy, 0, turntable); painting.castShadow = true;
     // The old wood frame, moulded and finished on both faces
-    const fg = rectangle(T.FRAME_P.map((p) => [p[0] * FK, p[1] * FK]), W, H, 1 / (0.62 * FK)), fm = K.frameMaterial(11);
-    fm.metalness = 0; fm.envMapIntensity = 0.55; [0, Math.PI].forEach((r) => { const f = add(fg, fm, 0, cy, 0, turntable); f.rotation.y = r; f.castShadow = true; });
+    const face = K.framed(11, W, H, FK, 1024), back = new THREE.Group(); face.children.forEach((m) => { m.material.envMapIntensity = 0.8; const q = new THREE.Mesh(m.geometry, m.material); q.castShadow = q.receiveShadow = true; back.add(q); });
+    [face, back].forEach((g, i) => { g.position.y = cy; g.rotation.y = i * Math.PI; turntable.add(g); });
 
     const b = batch(turntable, true);
     // Fluted uprights with leaf collars and pine-cone finials
