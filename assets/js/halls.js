@@ -371,6 +371,28 @@
     seen = slow = 0;
   }
 
+  /* ---------- The room label never covers a painting ----------
+     Facing a painting that reaches under it, the label folds down to its Map button, and steps aside if even that would touch. */
+  const chipEl = $('room-chip'), mapWord = chipEl.querySelector('.room-map'), corner = new THREE.Vector3();
+  let chipState = 0, chipTick = 0, chipW = 0, chipFor = '';
+  function clearLabel(st) {
+    if (tween || chipTick++ % 6) return;
+    let state = 0;
+    const key = innerWidth + 'x' + innerHeight + currentRoom.id;
+    if (st && st.kind === 'art') {
+      const a = st.art, box = chipEl.parentElement.getBoundingClientRect(), left = parseFloat(getComputedStyle(chipEl.parentElement).paddingLeft), hpic = a.mesh.geometry.parameters.height;
+      if (chipState === 0 || chipFor !== key) { chipEl.classList.remove('slim', 'away'); chipState = 0; chipW = chipEl.offsetWidth; chipFor = key; }
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity; const fw = (a.w - a.mesh.geometry.parameters.width) / 2;
+      [-1, 1].forEach((i) => [-1, 1].forEach((j) => {
+        corner.set(i * a.w / 2, j * (hpic / 2 + fw), 0); a.group.localToWorld(corner).project(camera);
+        const x = (corner.x + 1) / 2 * innerWidth, y = (1 - corner.y) / 2 * innerHeight; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y);
+      }));
+      const touches = (w, slack) => left + w + slack > x0 && left - slack < x1 && box.top + chipEl.offsetHeight + slack > y0;
+      state = !touches(chipW, chipState > 0 ? 14 : 6) ? 0 : !touches(mapWord.offsetWidth + 40, chipState > 1 ? 14 : 6) ? 1 : 2;
+    }
+    if (state !== chipState) { chipState = state; chipEl.classList.toggle('slim', state > 0); chipEl.classList.toggle('away', state > 1); }
+  }
+
   /* ---------- Animation loop ---------- */
   let last = performance.now(), clock = 0, stepPhase = 0;
   function frame(now) {
@@ -407,6 +429,7 @@
       s.intensity += (target - s.intensity) * Math.min(1, dt * 3);
     });
     camera.updateMatrixWorld();
+    clearLabel(st);
     builder.reflect(room, scene, camera, mirrorScale);
     renderer.render(scene, camera);
   }

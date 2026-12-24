@@ -18,6 +18,11 @@
 .room-num { font: 500 0.62rem/1 var(--body); letter-spacing: 0.26em; text-transform: uppercase; color: var(--gold-light); grid-column: 1; }
 .room-name { font: 500 1.3rem/1.2 var(--display); grid-column: 1; margin-top: 6px; }
 .room-map { grid-column: 2; grid-row: 1 / span 2; font: 500 0.64rem/1 var(--body); letter-spacing: 0.22em; text-transform: uppercase; border-left: 1px solid rgba(255, 255, 255, 0.18); padding-left: 16px; align-self: stretch; display: grid; place-items: center; }
+/* Facing a painting that would sit under the label: only Map stays, or nothing (see clearLabel in halls.js) */
+.room-chip.slim .room-num, .room-chip.slim .room-name { display: none; }
+.room-chip.slim { min-height: 44px; column-gap: 0; }
+.room-chip.slim .room-map { grid-column: 1; border-left: 0; padding-left: 0; }
+.room-chip.away { opacity: 0; pointer-events: none; visibility: hidden; }
 
 .hud-bottom { bottom: max(18px, env(safe-area-inset-bottom)); flex-direction: column; align-items: center; gap: 10px; padding: 0 12px; }
 .walk { display: flex; align-items: center; gap: 14px; background: rgba(16, 13, 10, 0.55); border: 1px solid rgba(255, 255, 255, 0.1); padding: 8px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); max-width: 100%; }
