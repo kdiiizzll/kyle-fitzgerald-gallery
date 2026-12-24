@@ -56,7 +56,7 @@ KFG.works = [
   { id: 'la-sainte-couronne', title: 'La Sainte Couronne', file: 'la-sainte-couronne.jpg', w: 1152, h: 1728,
     year: 2026, room: 'salon', theme: 'Paris', frame: 'shrine', light: 0.68, newest: true, featured: true,
     scripture: { ref: 'John 19:2', text: 'And the soldiers platted a crown of thorns, and put it on his head.' },
-    description: 'The Holy Crown: a golden shrine made for the Crown of Thorns, set with emeralds, garnets and pearls. Fleurs-de-lis rise above a ring of apostles, crimson glows behind the glass, and crowned figures keep watch below, one with the cross in hand and one with the thorns.' },
+    description: 'Gold glows out of the dark. Beneath a rim of jewelled fleurs-de-lis, the apostles stand guard around a heart of deep crimson, and below them crowned figures keep watch, one holding the cross, the other the crown of thorns. King Louis IX brought the Holy Crown to Paris in 1239, and this shrine was later made in its honour: all the splendour of kings, gathered around a crown of suffering.' },
   { id: 'notre-dame-de-paris', title: 'Notre-Dame de Paris', file: 'notre-dame-de-paris.jpg', w: 1216, h: 1616,
     year: 2026, room: 'salon', theme: 'Paris', frame: 'gothic', featured: true,
     scripture: null,
